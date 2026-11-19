@@ -47,7 +47,7 @@ def get_providers_config() -> List[Dict[str, Any]]:
         providers_config.append({
             "url": "https://generativelanguage.googleapis.com/v1beta/openai/",
             "keys": gemini_keys,
-            "default_model": "gemini-2.5-flash",
+            "default_model": "gemini-3.8-flash",
         })
 
     if openai_keys:
