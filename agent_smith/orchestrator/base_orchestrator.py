@@ -157,7 +157,8 @@ class BaseOrchestrator(ABC):
                         f"Observation from sandbox:\n{sandbox_output_combined}"
                     ),
                 })
-
+            except (KeyboardInterrupt, SystemExit):
+                raise
             except Exception as e:
                 error_message = str(e)
                 break
