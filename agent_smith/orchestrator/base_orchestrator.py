@@ -131,13 +131,18 @@ class BaseOrchestrator(ABC):
                     or "https://api.openai.com/v1"
                 )
 
+                active_model_name = (
+                    llm_response.get("model_name")
+                    or self.model_name
+                )
+
                 step_metric = step_metrics_class(
                     step=iteration,
                     input_tokens=in_tokens,
                     output_tokens=out_tokens,
                     request_time_ms=llm_response.get("latency_ms", 0.0),
                     api_url=active_api_url,
-                    model_name=self.model_name,
+                    model_name=active_model_name,
                     llm_output=raw_output,
                     sandbox_input=code_to_run,
                     sandbox_output=sandbox_output_combined,
