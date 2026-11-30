@@ -1,7 +1,8 @@
 import os
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, cast
 from openai import OpenAI
+from openai.types.chat import ChatCompletionMessageParam
 
 
 class LLMProviderManager:
@@ -11,13 +12,37 @@ class LLMProviderManager:
         default_provider_url: Optional[str] = None,
         providers_config: Optional[List[Dict[str, Any]]] = None,
         api_keys: Optional[List[str]] = None,
-    ):
+    ) -> None:
         self._explicit_model = model_name
         self.model_name = model_name
         self.default_provider_url = default_provider_url
 
         if providers_config:
-            self.providers = providers_config
+
+            ordered = list(providers_config)
+            if default_provider_url:
+                target = default_provider_url.rstrip("/")
+                matching = [
+                    p
+                    for p in ordered
+                    if str(p.get("url", "")).rstrip("/") == target
+                ]
+                others = [
+                    p
+                    for p in ordered
+                    if str(p.get("url", "")).rstrip("/") != target
+                ]
+                if matching:
+                    ordered = matching + others
+                else:
+                    ordered = [
+                        {
+                            "url": default_provider_url,
+                            "keys": api_keys if api_keys else ["dummy-key"],
+                            "default_model": model_name,
+                        }
+                    ] + ordered
+            self.providers = ordered
         else:
             self.providers = [
                 {
@@ -25,7 +50,7 @@ class LLMProviderManager:
                     "keys": (
                         api_keys
                         if api_keys
-                        else [os.getenv("OPENAI_API_KEYS", "dummy-key")]
+                        else [os.getenv("OPENROUTER_API_KEYS", "dummy-key")]
                     ),
                 }
             ]
@@ -33,7 +58,7 @@ class LLMProviderManager:
         self._current_key_index = 0
         first_default = self.providers[0].get("default_model")
         if not self.model_name and first_default:
-            self.model_name = first_default
+            self.model_name = str(first_default)
 
     def _get_active_client(self) -> OpenAI:
         prov = self.providers[self._current_provider_index]
@@ -58,7 +83,7 @@ class LLMProviderManager:
             new_prov = self.providers[self._current_provider_index]
             new_default_model = new_prov.get("default_model")
             if new_default_model:
-                self.model_name = new_default_model
+                self.model_name = str(new_default_model)
             else:
                 self.model_name = self._explicit_model
             print(
@@ -71,17 +96,19 @@ class LLMProviderManager:
 
     def call_llm(self, messages: List[Dict[str, str]]) -> Dict[str, Any]:
         max_attempts = sum(len(p.get("keys", [])) for p in self.providers) * 2
+        if max_attempts == 0:
+            raise RuntimeError("No API keys configured across any provider.")
         attempts = 0
         backoff_factor = 2
         start_time = time.time()
         errors_history: List[str] = []
-
+        typed_messages = cast(List[ChatCompletionMessageParam], messages)
         while attempts < max_attempts:
             try:
                 client = self._get_active_client()
                 response = client.chat.completions.create(
                     model=self.model_name,
-                    messages=messages,
+                    messages=typed_messages,
                     temperature=0.2,
                     stop=["</end_code>", "<end_code>", "</tool_call>"],
                 )
@@ -100,11 +127,12 @@ class LLMProviderManager:
                     "latency_ms": latency_ms,
                     "retries": attempts,
                     "active_url": active_prov.get("url"),
+                    "model_name": self.model_name,
                 }
             except Exception as e:
                 attempts += 1
                 active_prov = self.providers[self._current_provider_index]
-                prov_url = active_prov.get("url") or "default_openai"
+                prov_url = active_prov.get("url") or "default_provider"
                 error_summary = (
                     f"[attempt {attempts}/{max_attempts} | "
                     f"prov={self._current_provider_index} ({prov_url}) | "
@@ -124,3 +152,5 @@ class LLMProviderManager:
                         f"First error: {first_err} || Last error: {last_err}"
                     )
                 time.sleep(backoff_factor ** (attempts % 3))
+
+        raise RuntimeError("Total failure: All providers exhausted.")

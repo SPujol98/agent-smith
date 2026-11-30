@@ -2,7 +2,7 @@
 import time
 from abc import ABC
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Type
 
 from agent_smith.orchestrator.models import SolutionOutput, StepMetrics
 from agent_smith.sandbox.result import ExecutionResult
@@ -45,8 +45,8 @@ class BaseOrchestrator(ABC):
         self,
         task_id: str,
         initial_task_prompt: str,
-        step_metrics_class: StepMetrics,
-        solution_output_class: SolutionOutput,
+        step_metrics_class: Type[StepMetrics],
+        solution_output_class: Type[SolutionOutput],
     ) -> SolutionOutput:
 
         messages = [
@@ -147,7 +147,7 @@ class BaseOrchestrator(ABC):
 
                 if execution_result.is_finished:
                     success = True
-                    final_solution = execution_result.final_answer_value
+                    final_solution = execution_result.final_answer_value or ""
                     break
 
                 messages.append({"role": "assistant", "content": raw_output})
