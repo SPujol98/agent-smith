@@ -2,13 +2,13 @@
 import time
 from abc import ABC
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Type
 
-from agent_smith.orchestrator.extraction import extract_code
-from agent_smith.orchestrator.llm_manager import LLMProviderManager
 from agent_smith.orchestrator.models import SolutionOutput, StepMetrics
 from agent_smith.sandbox.result import ExecutionResult
 from agent_smith.sandbox.runner import SandboxRunner
+from agent_smith.orchestrator.extraction import extract_code
+from agent_smith.orchestrator.llm_manager import LLMProviderManager
 
 
 class BaseOrchestrator(ABC):
@@ -24,7 +24,7 @@ class BaseOrchestrator(ABC):
         max_input_tokens: int = 100000,
         max_output_tokens: int = 10000,
         max_time_seconds: float = 300.0,
-    ) -> None:
+    ):
         self.model_name = model_name
         self.system_prompt = system_prompt
         self.benchmark = benchmark
@@ -45,8 +45,8 @@ class BaseOrchestrator(ABC):
         self,
         task_id: str,
         initial_task_prompt: str,
-        step_metrics_class: type[StepMetrics],
-        solution_output_class: type[SolutionOutput],
+        step_metrics_class: Type[StepMetrics],
+        solution_output_class: Type[SolutionOutput],
     ) -> SolutionOutput:
 
         messages = [
@@ -100,6 +100,7 @@ class BaseOrchestrator(ABC):
 
                 formatting_warning = None
                 if code_to_run == raw_output.strip():
+
                     formatting_warning = (
                         "[Warning] No executable code block or tool call "
                         "format was detected in your response. Please ensure "
@@ -107,8 +108,8 @@ class BaseOrchestrator(ABC):
                         "block, or use a valid tool call / ReAct format."
                     )
 
-                execution_result: ExecutionResult = self.sandbox_runner.run(
-                    code_to_run
+                execution_result: ExecutionResult = (
+                    self.sandbox_runner.run(code_to_run)
                 )
 
                 sandbox_output_combined = (
@@ -130,13 +131,18 @@ class BaseOrchestrator(ABC):
                     or "https://api.openai.com/v1"
                 )
 
+                active_model_name = (
+                    llm_response.get("model_name")
+                    or self.model_name
+                )
+
                 step_metric = step_metrics_class(
                     step=iteration,
                     input_tokens=in_tokens,
                     output_tokens=out_tokens,
                     request_time_ms=llm_response.get("latency_ms", 0.0),
                     api_url=active_api_url,
-                    model_name=self.model_name,
+                    model_name=active_model_name,
                     llm_output=raw_output,
                     sandbox_input=code_to_run,
                     sandbox_output=sandbox_output_combined,
@@ -150,15 +156,12 @@ class BaseOrchestrator(ABC):
                     break
 
                 messages.append({"role": "assistant", "content": raw_output})
-                messages.append(
-                    {
-                        "role": "user",
-                        "content": (
-                            "Observation from sandbox:\n"
-                            f"{sandbox_output_combined}"
-                        ),
-                    }
-                )
+                messages.append({
+                    "role": "user",
+                    "content": (
+                        f"Observation from sandbox:\n{sandbox_output_combined}"
+                    ),
+                })
             except (KeyboardInterrupt, SystemExit):
                 raise
             except Exception as e:
