@@ -48,7 +48,7 @@ debug: check-install
 	$(UV) run python3 -m pdb -m agent_smith.sandbox.cli $(CLI_SANDBOX)
 
 test: check-install
-	$(UV) run python -m pytest -v -s -o pythonpath=. tests/
+	$(UV) run python -m pytest -v -s tests/
 
 lint: check-install
 	@echo "$(CYAN)Executing flake8...$(NC)"

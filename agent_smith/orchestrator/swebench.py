@@ -30,7 +30,7 @@ class SWEBenchOrchestrator(BaseOrchestrator):
         providers_config: Optional[List[Dict[str, Any]]] = None,
         default_provider_url: Optional[str] = None,
         api_keys: Optional[List[str]] = None,
-        max_iterations: int = 15,
+        max_iterations: int = 30,
     ):
 
         system_prompt = (
@@ -119,6 +119,29 @@ class SWEBenchOrchestrator(BaseOrchestrator):
             )
         print(f"[Docker] Container {container_name} started successfully.")
 
+    def _install_eval_script(
+        self, container_name: str, eval_script: str
+    ) -> None:
+        """Write the task eval script into the container as /eval.sh."""
+        result = subprocess.run(
+            [
+                "docker",
+                "exec",
+                "-i",
+                container_name,
+                "bash",
+                "-c",
+                "cat > /eval.sh && chmod +x /eval.sh",
+            ],
+            input=eval_script,
+            text=True,
+            capture_output=True,
+        )
+        if result.returncode != 0:
+            raise RuntimeError(
+                f"Error installing eval script: {result.stderr}"
+            )
+
     def _cleanup_docker_container(self, container_name: str) -> None:
         """Required: Clean and empty the trash can when you're done."""
 
@@ -165,6 +188,7 @@ class SWEBenchOrchestrator(BaseOrchestrator):
         try:
             self._start_docker_container(docker_image, container_name)
             container_started = True
+            self._install_eval_script(container_name, task_input.eval_script)
 
             prev_sigterm = signal.signal(
                 signal.SIGTERM, _handle_terminate_signal
@@ -194,7 +218,10 @@ class SWEBenchOrchestrator(BaseOrchestrator):
 
             with SandboxRunner(
                 mcp_stdio=mcp_stdio_cmd,
-                mcp_env={"SWE_CONTAINER": container_name},
+                mcp_env={
+                    "SWE_CONTAINER": container_name,
+                    "SWE_BENCH_TEST_CMD": "bash /eval.sh",
+                },
             ) as runner:
                 self.sandbox_runner = runner
                 effective_system_prompt = (

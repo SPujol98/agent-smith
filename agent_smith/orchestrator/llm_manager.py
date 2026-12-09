@@ -59,6 +59,14 @@ class LLMProviderManager:
         first_default = self.providers[0].get("default_model")
         if not self.model_name and first_default:
             self.model_name = str(first_default)
+        self._primary_model = self.model_name
+
+    def _model_for_provider(self, provider_index: int) -> str:
+
+        if provider_index == 0:
+            return self._primary_model
+        default_model = self.providers[provider_index].get("default_model")
+        return str(default_model) if default_model else self._primary_model
 
     def _get_active_client(self) -> OpenAI:
         prov = self.providers[self._current_provider_index]
@@ -80,12 +88,9 @@ class LLMProviderManager:
             self._current_provider_index = (
                 self._current_provider_index + 1
             ) % len(self.providers)
-            new_prov = self.providers[self._current_provider_index]
-            new_default_model = new_prov.get("default_model")
-            if new_default_model:
-                self.model_name = str(new_default_model)
-            else:
-                self.model_name = self._explicit_model
+            self.model_name = self._model_for_provider(
+                self._current_provider_index
+            )
             print(
                 "[Provider Fallback] Switching index providers "
                 f"{old_prov_idx} to {self._current_provider_index}"
@@ -98,6 +103,14 @@ class LLMProviderManager:
         max_attempts = sum(len(p.get("keys", [])) for p in self.providers) * 2
         if max_attempts == 0:
             raise RuntimeError("No API keys configured across any provider.")
+        if self._current_provider_index != 0:
+            print(
+                "[Provider Restore] Returning to primary provider 0 "
+                f"(model -> {self._primary_model})"
+            )
+            self._current_provider_index = 0
+            self._current_key_index = 0
+        self.model_name = self._primary_model
         attempts = 0
         backoff_factor = 2
         start_time = time.time()

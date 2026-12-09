@@ -46,6 +46,8 @@ def get_providers_config() -> List[Dict[str, Any]]:
         providers_config.append({
             "url": "https://generativelanguage.googleapis.com/v1beta/openai/",
             "keys": gemini_keys,
+            # gemini-2.0-flash returns 404 on Google's OpenAI-compatible
+            # endpoint; gemini-3.5-flash-lite is a known-good free model.
             "default_model": "gemini-3.5-flash-lite",
         })
 

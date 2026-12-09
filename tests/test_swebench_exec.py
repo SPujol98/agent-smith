@@ -81,7 +81,10 @@ def test_run_command_runs_inside_container(fake_docker: Path) -> None:
     # Assert
     assert "Exit code: 0" in output
     assert "from-container" in output
-    assert "task-box sh -c echo from-container" in fake_docker.read_text()
+    log = fake_docker.read_text()
+    assert "task-box bash -lc" in log
+    assert "echo from-container" in log
+    assert "conda activate testbed" in log
 
 
 def test_get_patch_runs_git_diff_inside_container(fake_docker: Path) -> None:

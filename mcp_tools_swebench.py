@@ -276,9 +276,16 @@ def run_command(command: str, workdir: str = ".") -> str:
     """Execute a shell command in the specified working directory."""
     if workdir != "." and (err := _check_path(workdir)):
         return err
+    # Prefer the SWE-bench conda env so `python` imports the repo packages.
+    if os.environ.get("SWE_CONTAINER"):
+        command = (
+            "source /opt/miniconda3/bin/activate && "
+            "conda activate testbed; "
+            f"{command}"
+        )
     try:
         proc = _exec(
-            ["sh", "-c", command],
+            ["bash", "-lc", command],
             cwd=None if workdir == "." else workdir,
             timeout=60,
         )

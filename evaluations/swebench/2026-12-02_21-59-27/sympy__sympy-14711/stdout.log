@@ -1,0 +1,42 @@
+[Docker] Starting a container agent_smith_sympy__sympy-14711_69fd6a with an Image swebench/sweb.eval.x86_64.sympy_1776_sympy-14711:latest...
+[Docker] Container agent_smith_sympy__sympy-14711_69fd6a started successfully.
+[Warning] LLM error (Attempt 1/14): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 7055, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 2/14): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 7055, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
+[Provider Fallback] Switching index providers 0 to 1(model -> nvidia/nemotron-3-ultra-550b-a55b:free)
+[Warning] LLM error (Attempt 3/14): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 4/14): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 1/14): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Provider Fallback] Switching index providers 1 to 2(model -> gemini-3.5-flash-lite)
+[Warning] LLM error (Attempt 1/14): Error code: 429
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 2/14): Error code: 429
+[Provider Fallback] Switching index providers 2 to 0(model -> qwen/qwen3.8-27b)
+[Warning] LLM error (Attempt 3/14): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 11393, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 4/14): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 11393, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
+[Provider Fallback] Switching index providers 0 to 1(model -> nvidia/nemotron-3-ultra-550b-a55b:free)
+[Warning] LLM error (Attempt 5/14): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 6/14): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 7/14): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Provider Fallback] Switching index providers 1 to 2(model -> gemini-3.5-flash-lite)
+[Warning] LLM error (Attempt 8/14): Error code: 429
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 9/14): Error code: 429
+[Provider Fallback] Switching index providers 2 to 0(model -> qwen/qwen3.8-27b)
+[Warning] LLM error (Attempt 10/14): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 11393, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 11/14): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 11393, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
+[Provider Fallback] Switching index providers 0 to 1(model -> nvidia/nemotron-3-ultra-550b-a55b:free)
+[Warning] LLM error (Attempt 12/14): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 13/14): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 14/14): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Provider Fallback] Switching index providers 1 to 2(model -> gemini-3.5-flash-lite)
+[Docker] Cleaning and Deleting a Container agent_smith_sympy__sympy-14711_69fd6a
+[Docker] Container agent_smith_sympy__sympy-14711_69fd6a successfully deleted.
