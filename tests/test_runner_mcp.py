@@ -77,7 +77,7 @@ def test_mcp_env_reaches_the_server(tmp_path: Path) -> None:
 def test_server_gets_forwarded_variables_but_no_api_keys(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """[FIX G5] mcp 1.x starts stdio servers with a minimal environment:
+    """mcp 1.x starts stdio servers with a minimal environment:
     the sandbox forwards TESTBED_PATH (and the Docker variables), but never
     the API keys."""
     # Arrange

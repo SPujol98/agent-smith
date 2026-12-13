@@ -1,0 +1,874 @@
+diff --git c/agent_smith/orchestrator/base_orchestrator.py w/agent_smith/orchestrator/base_orchestrator.py
+index 2accd07..61638d4 100644
+--- c/agent_smith/orchestrator/base_orchestrator.py
++++ w/agent_smith/orchestrator/base_orchestrator.py
+@@ -10,6 +10,29 @@ from agent_smith.sandbox.runner import SandboxRunner
+ from agent_smith.orchestrator.extraction import extract_code
+ from agent_smith.orchestrator.llm_manager import LLMProviderManager
+ 
++# Rough characters-per-token ratio, kept low so estimates err on the
++# safe side of the input budget.
++CHARS_PER_TOKEN = 3
++
++# No single step needs more output than this; a cap stops one runaway
++# generation from spending the whole output budget.
++MAX_TOKENS_PER_CALL = 2048
++
++# Seconds kept free at the end of the time budget to finish the step,
++# write the solution and clean up.
++DEADLINE_MARGIN_SECONDS = 10.0
++
++
++class AgentTerminated(BaseException):
++    """Raised from a SIGTERM/SIGINT handler so the loop can stop and
++    still return the work done so far."""
++
++
++def _estimate_tokens(messages: List[Dict[str, str]]) -> int:
++    """Upper-bound guess of the prompt size of `messages`."""
++    chars = sum(len(m.get("content", "")) for m in messages)
++    return chars // CHARS_PER_TOKEN + 10 * len(messages)
++
+ 
+ class BaseOrchestrator(ABC):
+     def __init__(
+@@ -63,6 +86,10 @@ class BaseOrchestrator(ABC):
+         success = False
+         final_solution = ""
+         error_message = None
++        # Prompt size of the last call and how many messages it held, used
++        # to predict the size of the next prompt before sending it.
++        last_prompt_tokens = 0
++        last_prompt_messages = 0
+ 
+         for iteration in range(1, self.max_iterations + 1):
+             try:
+@@ -74,13 +101,35 @@ class BaseOrchestrator(ABC):
+                     )
+                     break
+ 
+-                if total_input_tokens >= self.max_input_tokens:
++                next_prompt = last_prompt_tokens + _estimate_tokens(
++                    messages[last_prompt_messages:]
++                )
++                if total_input_tokens + next_prompt > self.max_input_tokens:
+                     error_message = (
+-                        "TokenBudgetExceeded: Input tokens limit exceeded."
++                        "TokenBudgetExceeded: the next prompt "
++                        f"(~{next_prompt} tokens) would exceed the input "
++                        "token budget."
+                     )
+                     break
+ 
+-                llm_response = self.llm_manager.call_llm(messages)
++                remaining_output = (
++                    self.max_output_tokens - total_output_tokens
++                )
++                if remaining_output <= 0:
++                    error_message = (
++                        "TokenBudgetExceeded: Output tokens limit exceeded."
++                    )
++                    break
++
++                llm_response = self.llm_manager.call_llm(
++                    messages,
++                    max_tokens=min(remaining_output, MAX_TOKENS_PER_CALL),
++                    deadline=(
++                        start_time
++                        + self.max_time_seconds
++                        - DEADLINE_MARGIN_SECONDS
++                    ),
++                )
+                 retries_count = llm_response.get("retries", 0)
+                 total_requests += 1 + retries_count
+ 
+@@ -88,8 +137,10 @@ class BaseOrchestrator(ABC):
+                 out_tokens = llm_response.get("output_tokens", 0)
+                 total_input_tokens += in_tokens
+                 total_output_tokens += out_tokens
++                last_prompt_tokens = in_tokens
++                last_prompt_messages = len(messages)
+ 
+-                if total_output_tokens >= self.max_output_tokens:
++                if total_output_tokens > self.max_output_tokens:
+                     error_message = (
+                         "TokenBudgetExceeded: Output tokens limit exceeded."
+                     )
+@@ -120,6 +171,16 @@ class BaseOrchestrator(ABC):
+                     sandbox_output_combined += (
+                         f"\nError:\n{execution_result.error}"
+                     )
++                if not (
++                    execution_result.stdout.strip()
++                    or execution_result.stderr.strip()
++                    or execution_result.error
++                ):
++                    sandbox_output_combined += (
++                        "\n[Note] The code ran but printed nothing. Use "
++                        "print() to see results, or call final_answer(...) "
++                        "if the solution is ready."
++                    )
+                 if formatting_warning:
+                     sandbox_output_combined = (
+                         f"{formatting_warning}\n\n{sandbox_output_combined}"
+@@ -162,6 +223,9 @@ class BaseOrchestrator(ABC):
+                         f"Observation from sandbox:\n{sandbox_output_combined}"
+                     ),
+                 })
++            except AgentTerminated as e:
++                error_message = f"Terminated: {e}"
++                break
+             except (KeyboardInterrupt, SystemExit):
+                 raise
+             except Exception as e:
+diff --git c/agent_smith/orchestrator/config_api.py w/agent_smith/orchestrator/config_api.py
+index 8de7915..994385b 100644
+--- c/agent_smith/orchestrator/config_api.py
++++ w/agent_smith/orchestrator/config_api.py
+@@ -5,14 +5,15 @@ from dotenv import load_dotenv
+ load_dotenv()
+ 
+ 
+-def _parse_keys(env_var_name: str) -> List[str]:
+-    """Helper function to parse comma-separated API keys safely."""
+-    raw_value = os.getenv(env_var_name, "")
++def _parse_keys(*env_var_names: str) -> List[str]:
++    """Collect comma-separated API keys from every given variable,
++    in order and without duplicates."""
+     keys: List[str] = []
+-    for key in raw_value.split(","):
+-        cleaned = key.strip()
+-        if cleaned:
+-            keys.append(cleaned)
++    for name in env_var_names:
++        for key in os.getenv(name, "").split(","):
++            cleaned = key.strip()
++            if cleaned and cleaned not in keys:
++                keys.append(cleaned)
+     return keys
+ 
+ 
+@@ -22,17 +23,28 @@ def get_providers_config() -> List[Dict[str, Any]]:
+     providers with URLs, keys, and default models.
+     """
+ 
+-    openrouter_keys = _parse_keys("OPENROUTER_API_KEYS")
+-    gemini_keys = _parse_keys("GOOGLE_GEMINI_KEYS")
+-    groq_keys = _parse_keys("GROQ_API_KEYS")
++    # Plural names hold comma-separated lists; the singular, standard
++    # names (e.g. OPENROUTER_API_KEY) are accepted too.
++    openrouter_keys = _parse_keys("OPENROUTER_API_KEYS", "OPENROUTER_API_KEY")
++    gemini_keys = _parse_keys(
++        "GOOGLE_GEMINI_KEYS", "GEMINI_API_KEYS", "GEMINI_API_KEY",
++        "GOOGLE_API_KEY",
++    )
++    groq_keys = _parse_keys("GROQ_API_KEYS", "GROQ_API_KEY")
+ 
++    # Order = fallback order. Gemini first: most generous free quota and
++    # the best measured results (BENCHMARK_REPORT.md section 7.1); Groq's
++    # Qwen spends MBPP's output budget on reasoning; OpenRouter's :free
++    # daily cap runs out after a few dozen requests.
+     providers_config: List[Dict[str, Any]] = []
+ 
+-    if openrouter_keys:
++    if gemini_keys:
+         providers_config.append({
+-            "url": "https://openrouter.ai/api/v1",
+-            "keys": openrouter_keys,
+-            "default_model": "nvidia/nemotron-3-ultra-550b-a55b:free",
++            "url": "https://generativelanguage.googleapis.com/v1beta/openai/",
++            "keys": gemini_keys,
++            # gemini-2.0-flash returns 404 on Google's OpenAI-compatible
++            # endpoint; gemini-3.5-flash-lite is a known-good free model.
++            "default_model": "gemini-3.5-flash-lite",
+         })
+ 
+     if groq_keys:
+@@ -42,13 +54,11 @@ def get_providers_config() -> List[Dict[str, Any]]:
+             "default_model": "qwen/qwen3.8-27b",
+         })
+ 
+-    if gemini_keys:
++    if openrouter_keys:
+         providers_config.append({
+-            "url": "https://generativelanguage.googleapis.com/v1beta/openai/",
+-            "keys": gemini_keys,
+-            # gemini-2.0-flash returns 404 on Google's OpenAI-compatible
+-            # endpoint; gemini-3.5-flash-lite is a known-good free model.
+-            "default_model": "gemini-3.5-flash-lite",
++            "url": "https://openrouter.ai/api/v1",
++            "keys": openrouter_keys,
++            "default_model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+         })
+ 
+     return providers_config
+diff --git c/agent_smith/orchestrator/llm_manager.py w/agent_smith/orchestrator/llm_manager.py
+index a2f1af1..e88844c 100644
+--- c/agent_smith/orchestrator/llm_manager.py
++++ w/agent_smith/orchestrator/llm_manager.py
+@@ -4,6 +4,33 @@ from typing import Any, Dict, List, Optional, cast
+ from openai import OpenAI
+ from openai.types.chat import ChatCompletionMessageParam
+ 
++# Seconds a single LLM request may take before it is abandoned.
++LLM_REQUEST_TIMEOUT = 90.0
++
++# Below this many seconds before the deadline no new request is started.
++MIN_CALL_SECONDS = 3.0
++
++# Error fragments that retrying the same provider can never fix: daily
++# quotas and requests larger than the provider's per-request token cap.
++_PROVIDER_FATAL_MARKERS = (
++    "per-day",
++    "perday",
++    "per day",
++    "per_day",
++    "request too large",
++    "context_length_exceeded",
++    "maximum context length",
++)
++
++
++def is_provider_fatal(error: Exception) -> bool:
++    """Return True when an error means the provider is useless for the
++    rest of this run, so rotating keys or retrying it only wastes time."""
++    text = str(error).lower()
++    if getattr(error, "status_code", None) == 413:
++        return True
++    return any(marker in text for marker in _PROVIDER_FATAL_MARKERS)
++
+ 
+ class LLMProviderManager:
+     def __init__(
+@@ -60,6 +87,7 @@ class LLMProviderManager:
+         if not self.model_name and first_default:
+             self.model_name = str(first_default)
+         self._primary_model = self.model_name
++        self._dead_providers: set[int] = set()
+ 
+     def _model_for_provider(self, provider_index: int) -> str:
+ 
+@@ -68,13 +96,41 @@ class LLMProviderManager:
+         default_model = self.providers[provider_index].get("default_model")
+         return str(default_model) if default_model else self._primary_model
+ 
+-    def _get_active_client(self) -> OpenAI:
++    def _get_active_client(
++        self, timeout: float = LLM_REQUEST_TIMEOUT
++    ) -> OpenAI:
+         prov = self.providers[self._current_provider_index]
+         current_url = prov.get("url")
+         keys = prov.get("keys", ["dummy"])
+         current_key = keys[self._current_key_index % len(keys)]
+         return OpenAI(
+-            base_url=current_url if current_url else None, api_key=current_key
++            base_url=current_url if current_url else None,
++            api_key=current_key,
++            timeout=timeout,
++            max_retries=0,
++        )
++
++    def _first_live_provider(self, start: int) -> int:
++        """Index of the first provider not marked dead, from `start`."""
++        count = len(self.providers)
++        for offset in range(count):
++            index = (start + offset) % count
++            if index not in self._dead_providers:
++                return index
++        raise RuntimeError(
++            "Total failure: every provider hit a non-retryable error."
++        )
++
++    def mark_current_provider_dead(self, reason: Exception) -> None:
++        """Stop using the current provider for the rest of this run."""
++        self._dead_providers.add(self._current_provider_index)
++        print(
++            "[Provider Disabled] provider "
++            f"{self._current_provider_index} skipped for this run: "
++            f"{str(reason)[:120]}"
++        )
++        self._current_key_index = len(
++            self.providers[self._current_provider_index].get("keys", [])
+         )
+ 
+     def rotate_key_or_provider(self) -> None:
+@@ -85,9 +141,9 @@ class LLMProviderManager:
+         if self._current_key_index >= len(keys):
+             self._current_key_index = 0
+             old_prov_idx = self._current_provider_index
+-            self._current_provider_index = (
++            self._current_provider_index = self._first_live_provider(
+                 self._current_provider_index + 1
+-            ) % len(self.providers)
++            )
+             self.model_name = self._model_for_provider(
+                 self._current_provider_index
+             )
+@@ -99,31 +155,54 @@ class LLMProviderManager:
+         else:
+             print("[Token Rotation] Rotating to the next API key.")
+ 
+-    def call_llm(self, messages: List[Dict[str, str]]) -> Dict[str, Any]:
++    def call_llm(
++        self,
++        messages: List[Dict[str, str]],
++        max_tokens: Optional[int] = None,
++        deadline: Optional[float] = None,
++    ) -> Dict[str, Any]:
++        """Call the active provider, rotating keys and providers on errors.
++
++        `deadline` is an absolute `time.time()` value: no request, timeout
++        or back-off sleep is allowed to run past it.
++        """
+         max_attempts = sum(len(p.get("keys", [])) for p in self.providers) * 2
+         if max_attempts == 0:
+             raise RuntimeError("No API keys configured across any provider.")
+-        if self._current_provider_index != 0:
++        preferred = self._first_live_provider(0)
++        if self._current_provider_index != preferred:
+             print(
+-                "[Provider Restore] Returning to primary provider 0 "
+-                f"(model -> {self._primary_model})"
++                f"[Provider Restore] Returning to provider {preferred} "
++                f"(model -> {self._model_for_provider(preferred)})"
+             )
+-            self._current_provider_index = 0
++            self._current_provider_index = preferred
+             self._current_key_index = 0
+-        self.model_name = self._primary_model
++        self.model_name = self._model_for_provider(preferred)
+         attempts = 0
+         backoff_factor = 2
+         start_time = time.time()
+         errors_history: List[str] = []
+         typed_messages = cast(List[ChatCompletionMessageParam], messages)
+         while attempts < max_attempts:
++            time_left = (
++                deadline - time.time() if deadline is not None else None
++            )
++            if time_left is not None and time_left < MIN_CALL_SECONDS:
++                raise RuntimeError(
++                    "TimeLimitExceeded: no time left for another LLM call."
++                )
+             try:
+-                client = self._get_active_client()
++                client = self._get_active_client(
++                    LLM_REQUEST_TIMEOUT
++                    if time_left is None
++                    else min(LLM_REQUEST_TIMEOUT, time_left)
++                )
+                 response = client.chat.completions.create(
+                     model=self.model_name,
+                     messages=typed_messages,
+                     temperature=0.2,
+                     stop=["</end_code>", "<end_code>", "</tool_call>"],
++                    max_tokens=max_tokens,
+                 )
+ 
+                 latency_ms = (time.time() - start_time) * 1000
+@@ -156,6 +235,8 @@ class LLMProviderManager:
+                     "[Warning] LLM error "
+                     f"(Attempt {attempts}/{max_attempts}): {e}"
+                 )
++                if is_provider_fatal(e):
++                    self.mark_current_provider_dead(e)
+                 self.rotate_key_or_provider()
+                 if attempts >= max_attempts:
+                     first_err = errors_history[0]
+@@ -164,6 +245,12 @@ class LLMProviderManager:
+                         "Total failure: All providers exhausted. "
+                         f"First error: {first_err} || Last error: {last_err}"
+                     )
+-                time.sleep(backoff_factor ** (attempts % 3))
++                # 2, 4, 8, 16 s: long enough to ride out a short 503/429,
++                # but never past the run deadline.
++                pause = float(backoff_factor ** min(attempts, 4))
++                if deadline is not None:
++                    pause = min(pause, deadline - time.time())
++                if pause > 0:
++                    time.sleep(pause)
+ 
+         raise RuntimeError("Total failure: All providers exhausted.")
+diff --git c/agent_smith/orchestrator/swebench.py w/agent_smith/orchestrator/swebench.py
+index 901d81f..b13218f 100644
+--- c/agent_smith/orchestrator/swebench.py
++++ w/agent_smith/orchestrator/swebench.py
+@@ -1,13 +1,16 @@
+ # Specific logic and prompts for SWE-bench
+ # from base import BaseOrchestrator
+-import os
+ import signal
+ import subprocess
+ import uuid
+ from datetime import datetime
+ from typing import Any, Dict, List, Optional, Union, Callable
+ 
+-from agent_smith.orchestrator.base_orchestrator import BaseOrchestrator
++from agent_smith.orchestrator.base_orchestrator import (
++    AgentTerminated,
++    BaseOrchestrator,
++)
++from agent_smith.orchestrator.container_watchdog import start_watchdog
+ from agent_smith.orchestrator.models import (
+     SolutionOutput,
+     StepMetrics,
+@@ -88,7 +91,8 @@ class SWEBenchOrchestrator(BaseOrchestrator):
+             api_keys=api_keys,
+             max_input_tokens=300000,
+             max_output_tokens=10000,
+-            max_time_seconds=900.0,
++            # Stop starting new steps well before the 900 s hard kill.
++            max_time_seconds=840.0,
+         )
+ 
+     def _start_docker_container(
+@@ -142,6 +146,22 @@ class SWEBenchOrchestrator(BaseOrchestrator):
+                 f"Error installing eval script: {result.stderr}"
+             )
+ 
++    def _collect_patch(self, container_name: str) -> str:
++        """Return the repository diff left in the container, or ""."""
++        try:
++            result = subprocess.run(
++                [
++                    "docker", "exec", "-w", "/testbed", container_name,
++                    "git", "-c", "core.fileMode=false", "diff",
++                ],
++                capture_output=True,
++                text=True,
++                timeout=5,
++            )
++        except (OSError, subprocess.TimeoutExpired):
++            return ""
++        return result.stdout if result.returncode == 0 else ""
++
+     def _cleanup_docker_container(self, container_name: str) -> None:
+         """Required: Clean and empty the trash can when you're done."""
+ 
+@@ -175,19 +195,26 @@ class SWEBenchOrchestrator(BaseOrchestrator):
+         container_started = False
+         prev_sigterm: SignalHandlerType = None
+         prev_sigint: SignalHandlerType = None
++        terminating: List[int] = []
+ 
+         def _handle_terminate_signal(signum: int, _frame: Any) -> None:
+             print(
+                 f"[Signal] Received signal {signum}. "
+                 f"Cleaning up container {container_name}..."
+             )
+-            if container_started:
+-                self._cleanup_docker_container(container_name)
+-            os._exit(128 + signum)
++            if terminating:
++                # Already stopping. Launchers such as `uv run` forward
++                # the signal, so a repeat is expected; SIGKILL remains
++                # the hard stop.
++                return
++            terminating.append(signum)
++            raise AgentTerminated(f"signal {signum}")
+ 
+         try:
+             self._start_docker_container(docker_image, container_name)
+             container_started = True
++            # Removes the container even if this process gets SIGKILL.
++            start_watchdog(container_name)
+             self._install_eval_script(container_name, task_input.eval_script)
+ 
+             prev_sigterm = signal.signal(
+@@ -230,15 +257,23 @@ class SWEBenchOrchestrator(BaseOrchestrator):
+                 )
+                 self.system_prompt = effective_system_prompt
+ 
+-                return self.run(
++                output = self.run(
+                     task_id=task_input.instance_id,
+                     initial_task_prompt=initial_prompt,
+                     step_metrics_class=StepMetrics,
+                     solution_output_class=SolutionOutput,
+                 )
++            if "diff --git" not in output.solution:
++                # The agent stopped without submitting (budget, time,
++                # signal): keep the edits it already made.
++                patch = self._collect_patch(container_name)
++                if patch:
++                    print("[Patch] No diff submitted; using git diff.")
++                    output.solution = patch
++            return output
+         except (SystemExit, KeyboardInterrupt):
+             raise
+-        except Exception as e:
++        except (Exception, AgentTerminated) as e:
+             return SolutionOutput(
+                 task_id=str(task_input.instance_id),
+                 benchmark=self.benchmark,
+diff --git c/tests/test_orchestrator_limits.py w/tests/test_orchestrator_limits.py
+new file mode 100644
+index 0000000..14b2099
+--- /dev/null
++++ w/tests/test_orchestrator_limits.py
+@@ -0,0 +1,191 @@
++"""Budget, termination and provider-failure behaviour of the agent loop."""
++import time
++from typing import Any, Dict, List, Optional
++
++import pytest
++
++from agent_smith.orchestrator.base_orchestrator import (
++    AgentTerminated,
++    BaseOrchestrator,
++)
++from agent_smith.orchestrator.llm_manager import (
++    LLMProviderManager,
++    is_provider_fatal,
++)
++from agent_smith.orchestrator.models import SolutionOutput, StepMetrics
++from agent_smith.sandbox.result import ExecutionResult
++
++CODE_REPLY = "Thought: look.\n```python\nprint('hi')\n```"
++
++
++class _FakeLLM:
++    """Stands in for LLMProviderManager and records each call."""
++
++    def __init__(self, replies: List[Any], in_tokens: int = 100) -> None:
++        self.replies = list(replies)
++        self.in_tokens = in_tokens
++        self.max_tokens_seen: List[Optional[int]] = []
++        self.default_provider_url = "http://fake"
++
++    def call_llm(
++        self, messages: List[Dict[str, str]], max_tokens: Optional[int] = None,
++        deadline: Optional[float] = None,
++    ) -> Dict[str, Any]:
++        self.max_tokens_seen.append(max_tokens)
++        reply = self.replies.pop(0)
++        if isinstance(reply, BaseException):
++            raise reply
++        return {"text": reply, "input_tokens": self.in_tokens,
++                "output_tokens": 10, "latency_ms": 1.0, "retries": 0}
++
++
++class _FakeRunner:
++    def __init__(self, stdout: str = "hi\n") -> None:
++        self.stdout = stdout
++
++    def run(self, code: str) -> ExecutionResult:
++        return ExecutionResult(True, self.stdout, "", {})
++
++
++def _orchestrator(llm: _FakeLLM, runner: _FakeRunner,
++                  max_input: int = 10_000,
++                  max_output: int = 1_000) -> BaseOrchestrator:
++    orch = BaseOrchestrator(
++        model_name="m", system_prompt="sys", benchmark="mbpp",
++        max_iterations=5, api_keys=["k"], default_provider_url="http://x",
++        max_input_tokens=max_input, max_output_tokens=max_output,
++    )
++    orch.llm_manager = llm  # type: ignore[assignment]
++    orch.sandbox_runner = runner  # type: ignore[assignment]
++    return orch
++
++
++def _run(orch: BaseOrchestrator) -> SolutionOutput:
++    return orch.run("t", "task", StepMetrics, SolutionOutput)
++
++
++def test_stops_before_a_call_that_would_exceed_the_input_budget() -> None:
++    # Each prompt is about 1000 tokens: the third would pass 2500.
++    llm = _FakeLLM([CODE_REPLY] * 5, in_tokens=1000)
++    out = _run(_orchestrator(llm, _FakeRunner(), max_input=2500))
++    assert out.iterations == 2
++    assert out.total_input_tokens <= 2500
++    assert "TokenBudgetExceeded" in (out.error or "")
++
++
++def test_sends_the_remaining_output_budget_as_max_tokens() -> None:
++    llm = _FakeLLM([CODE_REPLY] * 2 + [RuntimeError("stop")])
++    _run(_orchestrator(llm, _FakeRunner(), max_output=100))
++    assert llm.max_tokens_seen[:2] == [100, 90]
++
++
++def test_caps_max_tokens_per_call() -> None:
++    llm = _FakeLLM([RuntimeError("stop")])
++    _run(_orchestrator(llm, _FakeRunner(), max_output=10_000))
++    assert llm.max_tokens_seen == [2048]
++
++
++def test_termination_signal_returns_the_steps_done_so_far() -> None:
++    llm = _FakeLLM([CODE_REPLY, AgentTerminated("signal 15")])
++    out = _run(_orchestrator(llm, _FakeRunner()))
++    assert out.iterations == 1
++    assert out.success is False
++    assert "Terminated" in (out.error or "")
++
++
++def test_empty_sandbox_output_tells_the_model_what_to_do() -> None:
++    llm = _FakeLLM([CODE_REPLY, RuntimeError("stop")])
++    out = _run(_orchestrator(llm, _FakeRunner(stdout="")))
++    assert "final_answer" in out.steps[0].sandbox_output
++
++
++def test_daily_quota_and_oversized_requests_are_provider_fatal() -> None:
++    assert is_provider_fatal(Exception("429 free-models-per-day exceeded"))
++    assert is_provider_fatal(Exception(
++        "413 Request too large for model: Limit 7000, Requested 9000"))
++    assert not is_provider_fatal(Exception("429 rate limit, retry in 2s"))
++
++
++def test_dead_provider_is_skipped_on_later_steps(
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    manager = LLMProviderManager(
++        model_name="primary",
++        providers_config=[
++            {"url": "http://a", "keys": ["a1"], "default_model": "ma"},
++            {"url": "http://b", "keys": ["b1"], "default_model": "mb"},
++        ],
++    )
++    used: List[str] = []
++
++    class _Completions:
++        def create(self, **kwargs: Any) -> Any:
++            used.append(kwargs["model"])
++            if kwargs["model"] == "primary":
++                raise Exception("429 free-models-per-day")
++            raise _Ok()
++
++    class _Ok(Exception):
++        pass
++
++    class _Client:
++        chat = type("C", (), {"completions": _Completions()})()
++
++    monkeypatch.setattr(manager, "_get_active_client",
++                        lambda *a, **k: _Client())
++    monkeypatch.setattr("time.sleep", lambda _s: None)
++    for _ in range(2):
++        with pytest.raises(RuntimeError):
++            manager.call_llm([{"role": "user", "content": "x"}])
++    # Provider "a" failed once with a daily quota and is never retried.
++    assert used.count("primary") == 1
++
++
++def test_llm_call_gives_up_when_the_run_deadline_has_passed(
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    manager = LLMProviderManager(
++        model_name="m",
++        providers_config=[{"url": "http://a", "keys": ["a1", "a2"]}],
++    )
++    calls: List[int] = []
++    monkeypatch.setattr(
++        manager, "_get_active_client",
++        lambda *a, **k: calls.append(1),
++    )
++    with pytest.raises(RuntimeError, match="TimeLimitExceeded"):
++        manager.call_llm([{"role": "user", "content": "x"}],
++                         deadline=time.time() - 1)
++    assert calls == []
++
++
++def test_retry_backoff_never_sleeps_past_the_deadline(
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    manager = LLMProviderManager(
++        model_name="m",
++        providers_config=[{"url": "http://a", "keys": ["a1", "a2"]}],
++    )
++
++    class _Fail:
++        class chat:
++            class completions:
++                @staticmethod
++                def create(**kwargs: Any) -> Any:
++                    raise Exception("503 overloaded")
++
++    clock = [1000.0]
++    slept: List[float] = []
++
++    def _sleep(seconds: float) -> None:
++        slept.append(seconds)
++        clock[0] += seconds
++
++    monkeypatch.setattr(manager, "_get_active_client",
++                        lambda *a, **k: _Fail())
++    monkeypatch.setattr("time.time", lambda: clock[0])
++    monkeypatch.setattr("time.sleep", _sleep)
++    with pytest.raises(RuntimeError, match="TimeLimitExceeded"):
++        manager.call_llm([{"role": "user", "content": "x"}],
++                         deadline=1012.0)
++    assert sum(slept) <= 12
+diff --git 1/agent_smith/orchestrator/container_watchdog.py 2/agent_smith/orchestrator/container_watchdog.py
+new file mode 100644
+index 0000000..07bfaaa
+--- /dev/null
++++ 2/agent_smith/orchestrator/container_watchdog.py
+@@ -0,0 +1,60 @@
++"""Remove a task container once the agent process is gone.
++
++Signal handlers cover SIGTERM and SIGINT, but nothing runs in the agent
++after SIGKILL (`kill -9`). This watchdog is a separate process in its own
++session, so a kill of the agent or of its whole process group leaves it
++alive: it polls the agent's PID and removes the container when the agent
++disappears. Removing a container that is already gone is harmless.
++"""
++import os
++import subprocess
++import sys
++import time
++
++
++def _alive(pid: int) -> bool:
++    try:
++        os.kill(pid, 0)
++    except ProcessLookupError:
++        return False
++    except PermissionError:
++        return True
++    return True
++
++
++def watch(container_name: str, agent_pid: int, poll_seconds: float) -> None:
++    """Block until `agent_pid` exits, then remove `container_name`."""
++    while _alive(agent_pid):
++        time.sleep(poll_seconds)
++    subprocess.run(
++        ["docker", "rm", "-f", container_name],
++        stdout=subprocess.DEVNULL,
++        stderr=subprocess.DEVNULL,
++        check=False,
++    )
++
++
++def start_watchdog(
++    container_name: str,
++    agent_pid: int | None = None,
++    poll_seconds: float = 1.0,
++) -> "subprocess.Popen[bytes]":
++    """Start the watchdog for `container_name` in a new session."""
++    return subprocess.Popen(
++        [
++            sys.executable,
++            os.path.abspath(__file__),
++            container_name,
++            str(agent_pid if agent_pid is not None else os.getpid()),
++            str(poll_seconds),
++        ],
++        stdin=subprocess.DEVNULL,
++        stdout=subprocess.DEVNULL,
++        stderr=subprocess.DEVNULL,
++        start_new_session=True,
++        close_fds=True,
++    )
++
++
++if __name__ == "__main__":
++    watch(sys.argv[1], int(sys.argv[2]), float(sys.argv[3]))
+diff --git 1/tests/test_config_api.py 2/tests/test_config_api.py
+new file mode 100644
+index 0000000..28cdfb8
+--- /dev/null
++++ 2/tests/test_config_api.py
+@@ -0,0 +1,45 @@
++"""Provider order and API key variables read by config_api."""
++import pytest
++
++from agent_smith.orchestrator.config_api import get_providers_config
++
++ALL_VARS = (
++    "OPENROUTER_API_KEYS", "OPENROUTER_API_KEY",
++    "GOOGLE_GEMINI_KEYS", "GEMINI_API_KEYS", "GEMINI_API_KEY",
++    "GOOGLE_API_KEY", "GROQ_API_KEYS", "GROQ_API_KEY",
++)
++
++
++@pytest.fixture(autouse=True)
++def _clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
++    for name in ALL_VARS:
++        monkeypatch.delenv(name, raising=False)
++
++
++def test_gemini_comes_first_then_groq_then_openrouter(
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    monkeypatch.setenv("OPENROUTER_API_KEYS", "o1")
++    monkeypatch.setenv("GROQ_API_KEYS", "g1")
++    monkeypatch.setenv("GOOGLE_GEMINI_KEYS", "m1")
++    urls = [p["url"] for p in get_providers_config()]
++    assert ["generativelanguage" in urls[0], "groq" in urls[1],
++            "openrouter" in urls[2]] == [True, True, True]
++
++
++def test_singular_key_variables_are_accepted(
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    monkeypatch.setenv("OPENROUTER_API_KEY", "o1")
++    monkeypatch.setenv("GROQ_API_KEY", "g1")
++    monkeypatch.setenv("GEMINI_API_KEY", "m1")
++    keys = sorted(k for p in get_providers_config() for k in p["keys"])
++    assert keys == ["g1", "m1", "o1"]
++
++
++def test_plural_and_singular_keys_are_merged_without_duplicates(
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    monkeypatch.setenv("GROQ_API_KEYS", "g1, g2")
++    monkeypatch.setenv("GROQ_API_KEY", "g2")
++    assert get_providers_config()[0]["keys"] == ["g1", "g2"]
+diff --git 1/tests/test_container_watchdog.py 2/tests/test_container_watchdog.py
+new file mode 100644
+index 0000000..dd31080
+--- /dev/null
++++ 2/tests/test_container_watchdog.py
+@@ -0,0 +1,51 @@
++"""The watchdog removes the task container when the agent dies, even by
++SIGKILL (no signal handler can run then)."""
++import os
++import signal
++import subprocess
++import sys
++import time
++from pathlib import Path
++
++from agent_smith.orchestrator.container_watchdog import start_watchdog
++
++SLEEPER = [sys.executable, "-c", "import time; time.sleep(60)"]
++
++
++def _wait_for(log: Path, text: str, seconds: float = 10) -> bool:
++    end = time.monotonic() + seconds
++    while time.monotonic() < end:
++        if log.exists() and text in log.read_text():
++            return True
++        time.sleep(0.1)
++    return False
++
++
++def test_container_is_removed_after_the_agent_is_killed(
++    fake_docker: Path,
++) -> None:
++    # Arrange: a stand-in agent process that we can SIGKILL.
++    agent = subprocess.Popen(SLEEPER)
++    start_watchdog("box-123", agent_pid=agent.pid, poll_seconds=0.1)
++    time.sleep(0.5)
++    assert not _wait_for(fake_docker, "rm -f box-123", seconds=0.3)
++
++    # Act
++    os.kill(agent.pid, signal.SIGKILL)
++    agent.wait()
++
++    # Assert
++    assert _wait_for(fake_docker, "rm -f box-123")
++
++
++def test_watchdog_runs_in_its_own_session(fake_docker: Path) -> None:
++    # A process-group kill of the agent (moulinette run-agent) must not
++    # take the watchdog down with it.
++    agent = subprocess.Popen(SLEEPER)
++    watchdog = start_watchdog("box-9", agent_pid=agent.pid, poll_seconds=0.1)
++    try:
++        assert os.getsid(watchdog.pid) != os.getsid(os.getpid())
++    finally:
++        agent.kill()
++        agent.wait()
++        assert _wait_for(fake_docker, "rm -f box-9")

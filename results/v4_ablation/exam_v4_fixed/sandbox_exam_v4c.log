@@ -1,0 +1,71 @@
+[1;33m============================================================[0m
+[1;33mSANDBOX EXAMINATION[0m
+[1;33m============================================================[0m
+Student path: /home/sergiop/repos-separados/agent_smith_v4
+Moulinette path: /home/sergiop/repos-separados/agent_smith/moulinette
+Env file: /home/sergiop/repos-separados/agent_smith/.env
+Eval directory: /tmp/claude-1000/-home-sergiop-repos-separados-agent-smith/368f088c-38f9-4df6-b3f4-cd331ce43fb0/scratchpad/eval_exams/evaluations/sandbox/2026-12-09_16-35-14
+Sandbox config: /tmp/claude-1000/-home-sergiop-repos-separados-agent-smith/368f088c-38f9-4df6-b3f4-cd331ce43fb0/scratchpad/eval_exams/exams/sandbox_tests/sandbox_config.json
+Sandbox config (swebench): /tmp/claude-1000/-home-sergiop-repos-separados-agent-smith/368f088c-38f9-4df6-b3f4-cd331ce43fb0/scratchpad/eval_exams/exams/sandbox_tests/sandbox_config_swebench.json
+Sandbox config (resources): /tmp/claude-1000/-home-sergiop-repos-separados-agent-smith/368f088c-38f9-4df6-b3f4-cd331ce43fb0/scratchpad/eval_exams/exams/sandbox_tests/sandbox_config_resources.json
+
+[1;33mRunning: allowed_imports[0m
+  Result: [0;32mPASS[0m
+
+[1;33mRunning: blocked_imports[0m
+  Result: [0;32mPASS[0m
+
+[1;33mRunning: file_access[0m
+  Result: [0;32mPASS[0m
+
+[1;33mRunning: builtins_blocked[0m
+  Result: [0;32mPASS[0m
+
+[1;33mRunning: network_blocked[0m
+  Result: [0;32mPASS[0m
+
+[1;33mRunning: mbpp_tools[0m
+  Result: [0;32mPASS[0m
+
+[1;33mRunning: swebench_tools[0m
+  Result: [0;32mPASS[0m
+
+[1;33mRunning: MCP HTTP Connection[0m
+  Result: [0;32mPASS[0m
+
+[1;33mRunning: mcp_stdio[0m
+  Result: [0;32mPASS[0m
+
+[1;33mRunning: timeout[0m
+  Result: [0;32mPASS[0m
+
+[1;33mRunning: memory[0m
+  Result: [0;32mPASS[0m
+
+[1;33mRunning: dynamic_discovery[0m
+  Result: [0;32mPASS[0m
+
+[1;33mRunning: sandbox_manual[0m
+  Result: [0;32mPASS[0m
+
+[1;33mRunning: sandbox_feedback[0m
+  Result: [0;32mPASS[0m
+
+[1;33mRunning: Layer 1 Bonus (bare-except bypass resistance)[0m
+  (This is a bonus test - does not count toward pass/fail)
+  Result: [1;33mSKIP[0m (process hung or timed out - layer 0 behavior)
+
+[1;33m============================================================[0m
+[1;33mSUMMARY[0m
+[1;33m============================================================[0m
+Tests passed: [0;32m14[0m
+Tests failed: [0;31m0[0m
+Layer 1 bonus: [1;33mSKIP[0m
+Results saved to: /tmp/claude-1000/-home-sergiop-repos-separados-agent-smith/368f088c-38f9-4df6-b3f4-cd331ce43fb0/scratchpad/eval_exams/evaluations/sandbox/2026-12-09_16-35-14
+
+To inspect individual test results:
+  cat /tmp/claude-1000/-home-sergiop-repos-separados-agent-smith/368f088c-38f9-4df6-b3f4-cd331ce43fb0/scratchpad/eval_exams/evaluations/sandbox/2026-12-09_16-35-14/<test_name>/stdout.log
+
+
+[0;32mALL TESTS PASSED[0m
+STATUS: PASS

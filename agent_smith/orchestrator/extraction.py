@@ -48,10 +48,17 @@ def _add_missing_print(code: str) -> str:
     return code
 
 
+PYTHON_BLOCK_PATTERN = r"```(?:python)?\s*(.*?)\s*```"
+
+
+def has_code_block(llm_output: str) -> bool:
+    """True if the answer contains a fenced code block."""
+    return re.search(PYTHON_BLOCK_PATTERN, llm_output, re.DOTALL) is not None
+
+
 def extract_code(llm_output: str) -> str:
     """A universal method for extracting code blocks from LLM response."""
-    python_pattern = r"```(?:python)?\s*(.*?)\s*```"
-    match = re.search(python_pattern, llm_output, re.DOTALL)
+    match = re.search(PYTHON_BLOCK_PATTERN, llm_output, re.DOTALL)
     if match:
         code = match.group(1).strip()
         return _add_missing_print(code)

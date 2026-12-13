@@ -331,7 +331,7 @@ def test_builtins_guard_includes_all_builtin_exceptions() -> None:
 
 
 def test_validator_runtime_mode_leaves_imports_and_calls_to_runtime() -> None:
-    """[FIX G2] check_imports=False skips imports and eval/exec/compile/
+    """check_imports=False skips imports and eval/exec/compile/
     __import__ calls, but still rejects dunder and frame attributes."""
     # Arrange
     runtime_checked = (
@@ -351,7 +351,7 @@ def test_validator_runtime_mode_leaves_imports_and_calls_to_runtime() -> None:
 
 
 def test_safe_import_raises_an_import_security_error() -> None:
-    """[FIX G2] A blocked import is both a SecurityError and an ImportError,
+    """A blocked import is both a SecurityError and an ImportError,
     so `except ImportError` in sandboxed code catches it."""
     # Arrange
     with tempfile.TemporaryDirectory() as tmp_dir:

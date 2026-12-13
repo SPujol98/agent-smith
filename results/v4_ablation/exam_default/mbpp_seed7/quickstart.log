@@ -1,0 +1,45 @@
+--- 1/3 dump ---
+Task 305 dumped to: /home/sergiop/repos-separados/agent_smith/results/v4_ablation/exam_default/mbpp_seed7/mbpp_task.json
+Task saved to: /home/sergiop/repos-separados/agent_smith/results/v4_ablation/exam_default/mbpp_seed7/mbpp_task.json
+
+--- 2/3 run your agent (timeout 120s) ---
+warning: `VIRTUAL_ENV=/home/sergiop/repos-separados/agent_smith/moulinette/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+[Warning] LLM error (Attempt 1/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Provider Disabled] provider 0 skipped for this run: Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: h
+[Provider Fallback] Switching index providers 0 to 1(model -> qwen/qwen3.8-27b)
+[Warning] LLM error (Attempt 2/12): Error code: 429 - Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on output tokens per minute (OTPM): Limit 1000, Used 608, Requested 546. Please try again in 9.24s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
+[Token Rotation] Rotating to the next API key.
+[Evaluation Logger] Logs successfully saved to: evaluations/mbpp/2026-12-09_15-30-19/305
+[Success] MBPP Task '305' processed correctly.
+Solution exported to: /home/sergiop/repos-separados/agent_smith/results/v4_ablation/exam_default/mbpp_seed7/mbpp_solution.json
+Agent finished in 11.2s
+
+--- 3/3 validate ---
+
+============================================================
+VALIDATING SOLUTION
+============================================================
+Task ID: 305
+Benchmark: mbpp
+Success claimed: True
+
+============================================================
+STEP 1: CORRECTNESS VALIDATION
+============================================================
+Correctness: PASSED
+
+============================================================
+STEP 2: METRICS VALIDATION
+============================================================
+Iterations: 3 / 10 OK
+Input tokens: 2595 / 6000 OK
+Output tokens: 645 / 1500 OK
+Time: 8.7s / 120.0s OK
+Metrics: VALID
+
+============================================================
+FINAL RESULT
+============================================================
+Correctness: PASSED
+Metrics: VALID
+Overall: PASSED

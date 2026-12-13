@@ -361,3 +361,43 @@ def test_everything_dead_ends_with_a_clear_error(
     with pytest.raises(RuntimeError, match="All providers exhausted"):
         manager.call_llm(MESSAGES)
     assert len(calls) == 6
+
+
+TOOL_CALL_STEP = (
+    '<tool_call>{"name": "run_tests", "arguments": {"code": "x"}}'
+    "</tool_call>"
+)
+
+
+def test_interpreted_tool_call_format_is_reported_to_the_llm() -> None:
+    llm = FakeLLM([TOOL_CALL_STEP, FINAL_STEP])
+    orchestrator = _make_orchestrator(llm, FakeSandbox())
+
+    result = _run(orchestrator)
+
+    first = result.steps[0]
+    assert first.sandbox_input.startswith("result = run_tests(")
+    assert first.sandbox_output.startswith(
+        BaseOrchestrator.INTERPRETED_FORMAT_NOTE
+    )
+    assert result.success
+
+
+def test_python_block_gets_no_format_note() -> None:
+    llm = FakeLLM([PRINT_STEP, FINAL_STEP])
+    orchestrator = _make_orchestrator(llm, FakeSandbox())
+
+    result = _run(orchestrator)
+
+    assert result.steps[0].sandbox_output.startswith("Stdout:")
+
+
+def test_answer_without_code_keeps_only_the_missing_code_warning() -> None:
+    llm = FakeLLM(["I think the answer is 42.", FINAL_STEP])
+    orchestrator = _make_orchestrator(llm, FakeSandbox())
+
+    result = _run(orchestrator)
+
+    output = result.steps[0].sandbox_output
+    assert output.startswith("[Warning] No executable code block")
+    assert BaseOrchestrator.INTERPRETED_FORMAT_NOTE not in output

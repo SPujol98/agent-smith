@@ -1,0 +1,41 @@
+[Docker] Starting a container agent_smith_pydata__xarray-4629_9e8209 with an Image swebench/sweb.eval.x86_64.pydata_1776_xarray-4629:latest...
+[Docker] Container agent_smith_pydata__xarray-4629_9e8209 started successfully.
+[Warning] LLM error (Attempt 1/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 2/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Provider Fallback] Switching index providers 0 to 1(model -> qwen/qwen3.8-27b)
+[Provider Restore] Returning to primary provider 0 (model -> google/gemma-4-31b-it:free)
+[Warning] LLM error (Attempt 1/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 2/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Provider Fallback] Switching index providers 0 to 1(model -> qwen/qwen3.8-27b)
+[Provider Restore] Returning to primary provider 0 (model -> google/gemma-4-31b-it:free)
+[Warning] LLM error (Attempt 1/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 2/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Provider Fallback] Switching index providers 0 to 1(model -> qwen/qwen3.8-27b)
+[Provider Restore] Returning to primary provider 0 (model -> google/gemma-4-31b-it:free)
+[Warning] LLM error (Attempt 1/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 2/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Provider Fallback] Switching index providers 0 to 1(model -> qwen/qwen3.8-27b)
+[Provider Restore] Returning to primary provider 0 (model -> google/gemma-4-31b-it:free)
+[Warning] LLM error (Attempt 1/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 2/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Provider Fallback] Switching index providers 0 to 1(model -> qwen/qwen3.8-27b)
+[Provider Restore] Returning to primary provider 0 (model -> google/gemma-4-31b-it:free)
+[Warning] LLM error (Attempt 1/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 2/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Provider Fallback] Switching index providers 0 to 1(model -> qwen/qwen3.8-27b)
+[Provider Restore] Returning to primary provider 0 (model -> google/gemma-4-31b-it:free)
+[Warning] LLM error (Attempt 1/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 2/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Provider Fallback] Switching index providers 0 to 1(model -> qwen/qwen3.8-27b)
+[Docker] Cleaning and Deleting a Container agent_smith_pydata__xarray-4629_9e8209
+[Docker] Container agent_smith_pydata__xarray-4629_9e8209 successfully deleted.
+[Evaluation Logger] Logs successfully saved to: evaluations/swebench/2026-12-09_10-46-21/pydata__xarray-4629
+[Success] SWE-bench Assignment 'pydata__xarray-4629' processed correctly.
+Solution exported to: results/openrouter_google-gemma-4-31b-it-free_pydata__xarray-4629.json

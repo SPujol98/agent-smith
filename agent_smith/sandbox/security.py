@@ -144,7 +144,7 @@ class ImportSecurityValidator(ast.NodeVisitor):
         return is_module_allowed(module_name, self.authorized_imports)
 
     def visit_Import(self, node: ast.Import) -> None:
-        # [FIX G2] Runtime mode: the guarded __import__ decides.
+        # Runtime mode: the guarded __import__ decides.
         if not self.check_imports:
             self.generic_visit(node)
             return
@@ -351,7 +351,7 @@ def validate_code_security(
 ) -> None:
     """Validate python code string against import security policies.
 
-    [FIX G2] With check_imports=False only the dunder and frame-attribute
+    With check_imports=False only the dunder and frame-attribute
     checks run; imports and eval/exec/compile/__import__ calls are left to
     the runtime guards. The default (True) keeps the full static check for
     any other caller.

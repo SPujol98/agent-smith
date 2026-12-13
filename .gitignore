@@ -18,3 +18,10 @@ venv/
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Evaluation tooling: provided at evaluation time, never part of the project
+moulinette/
+
+# Generated outputs (the benchmark's backing data lives in results/)
+evaluations/
+cache/
