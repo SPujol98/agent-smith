@@ -1,0 +1,12 @@
+[2026-12-12T13:56:25+01:00] START gemini_gemini-3.5-flash-lite_sympy__sympy-13480
+[2026-12-12T13:56:45+01:00] END gemini_gemini-3.5-flash-lite_sympy__sympy-13480 rc=0 wall=20s
+[2026-12-12T13:56:50+01:00] START gemini_gemini-3.5-flash-lite_sympy__sympy-14711
+[2026-12-12T13:58:45+01:00] END gemini_gemini-3.5-flash-lite_sympy__sympy-14711 rc=0 wall=115s
+[2026-12-12T13:58:50+01:00] START gemini_gemini-3.5-flash-lite_pydata__xarray-4629
+[2026-12-12T14:00:14+01:00] END gemini_gemini-3.5-flash-lite_pydata__xarray-4629 rc=0 wall=84s
+[2026-12-13T09:43:34+01:00] START gemini_gemini-3.5-flash_sympy__sympy-13480
+[2026-12-13T09:44:47+01:00] END gemini_gemini-3.5-flash_sympy__sympy-13480 rc=0 wall=73s
+[2026-12-13T09:44:52+01:00] START gemini_gemini-3.5-flash_sympy__sympy-14711
+[2026-12-13T09:46:19+01:00] END gemini_gemini-3.5-flash_sympy__sympy-14711 rc=0 wall=87s
+[2026-12-13T09:46:24+01:00] START gemini_gemini-3.5-flash_pydata__xarray-4629
+[2026-12-13T09:48:56+01:00] END gemini_gemini-3.5-flash_pydata__xarray-4629 rc=0 wall=152s

@@ -1,0 +1,35 @@
+Processing request of type ListToolsRequest
+Processing request of type ListResourcesRequest
+Processing request of type ListResourceTemplatesRequest
+Processing request of type ListPromptsRequest
+Processing request of type ListToolsRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+[Docker] Starting a container agent_smith_sympy__sympy-14711_63fada with an Image swebench/sweb.eval.x86_64.sympy_1776_sympy-14711:latest...
+[Docker] Container agent_smith_sympy__sympy-14711_63fada started successfully.
+[Warning] LLM error (Attempt 1/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Key Dead] Key 0 of provider 0 skipped for the rest of the run.
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 1/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Key Dead] Key 1 of provider 0 skipped for the rest of the run.
+[Provider Fallback] Switching index providers 0 to 1 (model -> gemini-3.5-flash-lite)
+[Warning] LLM error (Attempt 1/12): Error code: 429
+[Token Rotation] Rotating to the next API key.
+[Docker] Cleaning and Deleting a Container agent_smith_sympy__sympy-14711_63fada
+[Docker] Container agent_smith_sympy__sympy-14711_63fada successfully deleted.
+[Evaluation Logger] Logs successfully saved to: evaluations/swebench/2026-12-13_09-53-45/sympy__sympy-14711
+[Success] SWE-bench Assignment 'sympy__sympy-14711' processed correctly.
+Solution exported to: results/run3_quota_reset/openrouter_nvidia-nemotron-3.5-lightning-free_sympy__sympy-14711.json

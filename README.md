@@ -264,12 +264,13 @@ Final code, official exam scripts, default configuration (no `--model-name`):
 | `exam_swebench.sh` | **3/3** (`sympy__sympy-18189`, `sympy__sympy-13480`, `django__django-11066`); no container left behind | 2/3 |
 | `exam_sandbox.sh` | **14/14** | 14/14 |
 
-Key findings from the report:
+Key findings from the report (6 free models, 3 providers, 3 SWE-bench tasks, 18 runs graded with the moulinette):
 
-- **Best accuracy and token cost on SWE-bench:** `qwen/qwen3.8-27b` on Groq.
-- **Fastest model:** `gemini-3.5-flash-lite`, at about 1.2 s per call.
-- **Why Gemini is first:** the evaluation passes no model name, and Qwen's reasoning used up MBPP's 1,500-token output budget, so Gemini Flash-Lite is the first provider and Qwen the second.
-- **Ablation:** checking the budget before each call removed every limit violation (3/11 → 0/11 runs).
+- **Best SWE-bench model:** `qwen/qwen3.8-27b` on Groq, the only one to resolve 3/3, with the fewest input tokens and the shortest wall-clock time.
+- **Runner-up:** `gemini-3.5-flash-lite` on Gemini, 2/3 on its own model and the fastest per step.
+- **Why Gemini is first in the shipped order:** the evaluation passes no model name, so the first provider also serves MBPP, and Qwen's reasoning used up MBPP's 1,500-token output budget (§7.1 of the report).
+- **Ablation:** without cross-provider fallback, Qwen resolves 2/3 instead of 3/3, because Groq's free tier caps input tokens per minute.
+- **Robustness:** all runs terminated cleanly and no container was left behind.
 
 The backing `solution.json` files are in [`results/`](results/).
 

@@ -1,0 +1,70 @@
+[1;33m==============================================[0m
+[1;33mMBPP EXAMINATION[0m
+[1;33m==============================================[0m
+Student path: ./student
+Moulinette path: ./moulinette
+Env file: .env
+Eval directory: <tmp>/eval/evaluations/mbpp/2026-12-13_15-45-35
+Tasks: 5
+Pass threshold: 4
+[1;33m==============================================[0m
+
+[1;33m--- Task 1/5 ---[0m
+Dumping task...
+Task 457 dumped to: /tmp/tmp.Uhl0gACBos.json
+Task saved to: /tmp/tmp.Uhl0gACBos.json
+Task ID: 457
+Running student solution...
+Agent duration: 9s
+Validating solution...
+Result: [0;32mPASSED[0m
+
+[1;33m--- Task 2/5 ---[0m
+Dumping task...
+Task 63 dumped to: /tmp/tmp.S7RLQ9b4Ch.json
+Task saved to: /tmp/tmp.S7RLQ9b4Ch.json
+Task ID: 63
+Running student solution...
+Agent duration: 7s
+Validating solution...
+Result: [0;32mPASSED[0m
+
+[1;33m--- Task 3/5 ---[0m
+Dumping task...
+Task 470 dumped to: /tmp/tmp.f0NACr73Oz.json
+Task saved to: /tmp/tmp.f0NACr73Oz.json
+Task ID: 470
+Running student solution...
+Agent duration: 8s
+Validating solution...
+Result: [0;32mPASSED[0m
+
+[1;33m--- Task 4/5 ---[0m
+Dumping task...
+Task 427 dumped to: /tmp/tmp.asArjOiJM8.json
+Task saved to: /tmp/tmp.asArjOiJM8.json
+Task ID: 427
+Running student solution...
+Agent duration: 10s
+Validating solution...
+Result: [0;32mPASSED[0m
+
+[1;33m--- Task 5/5 ---[0m
+Dumping task...
+Task 97 dumped to: /tmp/tmp.1HsakICgCl.json
+Task saved to: /tmp/tmp.1HsakICgCl.json
+Task ID: 97
+Running student solution...
+Agent duration: 12s
+Validating solution...
+Result: [0;32mPASSED[0m
+
+[1;33m==============================================[0m
+[1;33mFINAL RESULT: 5/5[0m
+[1;33m==============================================[0m
+Results saved to: <tmp>/eval/evaluations/mbpp/2026-12-13_15-45-35
+
+To inspect results:
+  cd moulinette && uv run moulinette_eval display ../$SOLUTION_FILE
+
+[0;32mSTATUS: PASS[0m

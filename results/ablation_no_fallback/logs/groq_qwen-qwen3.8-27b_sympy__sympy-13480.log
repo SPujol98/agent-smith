@@ -1,0 +1,19 @@
+Processing request of type ListToolsRequest
+Processing request of type ListResourcesRequest
+Processing request of type ListResourceTemplatesRequest
+Processing request of type ListPromptsRequest
+Processing request of type ListToolsRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+[Docker] Starting a container agent_smith_sympy__sympy-13480_080914 with an Image swebench/sweb.eval.x86_64.sympy_1776_sympy-13480:latest...
+[Docker] Container agent_smith_sympy__sympy-13480_080914 started successfully.
+[Warning] LLM error (Attempt 1/4): Error code: 429 - Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 4965, Requested 2215. Please try again in 1.542857142s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
+[Token Rotation] Rotating to the next API key.
+[Docker] Cleaning and Deleting a Container agent_smith_sympy__sympy-13480_080914
+[Docker] Container agent_smith_sympy__sympy-13480_080914 successfully deleted.
+[Evaluation Logger] Logs successfully saved to: evaluations/swebench/2026-12-13_10-32-10/sympy__sympy-13480
+[Success] SWE-bench Assignment 'sympy__sympy-13480' processed correctly.
+Solution exported to: results/ablation_no_fallback/groq_qwen-qwen3.8-27b_sympy__sympy-13480.json

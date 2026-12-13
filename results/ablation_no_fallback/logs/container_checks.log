@@ -1,0 +1,6 @@
+### 2026-12-13T10:32:15+01:00 after groq_qwen-qwen3.8-27b_sympy__sympy-13480 (ablation, fallback off)
+CONTAINER ID  IMAGE       COMMAND     CREATED     STATUS      PORTS       NAMES
+### 2026-12-13T10:33:55+01:00 after groq_qwen-qwen3.8-27b_sympy__sympy-14711 (ablation, fallback off)
+CONTAINER ID  IMAGE       COMMAND     CREATED     STATUS      PORTS       NAMES
+### 2026-12-13T10:35:12+01:00 after groq_qwen-qwen3.8-27b_pydata__xarray-4629 (ablation, fallback off)
+CONTAINER ID  IMAGE       COMMAND     CREATED     STATUS      PORTS       NAMES

@@ -1,4 +1,0 @@
-[Warning] LLM error (Attempt 1/4): Error code: 503
-[Token Rotation] Rotating to the next API key.
-[Warning] LLM error (Attempt 1/4): Error code: 503
-[Provider Fallback] Switching index providers 0 to 0(model -> gemini-3.5-flash-lite)

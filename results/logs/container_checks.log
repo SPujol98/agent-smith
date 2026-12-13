@@ -1,0 +1,54 @@
+### 2026-12-12T13:56:27+01:00 after groq_qwen-qwen3.8-27b_sympy__sympy-13480 (lane groq)
+CONTAINER ID  IMAGE                                                              COMMAND         CREATED       STATUS        PORTS       NAMES
+a8c3a50f1554  docker.io/swebench/sweb.eval.x86_64.sympy_1776_sympy-13480:latest  sleep infinity  1 second ago  Up 2 seconds              agent_smith_sympy__sympy-13480_f04cc2
+### 2026-12-12T13:56:50+01:00 after gemini_gemini-3.5-flash-lite_sympy__sympy-13480 (lane gemini)
+CONTAINER ID  IMAGE                                                              COMMAND         CREATED         STATUS         PORTS       NAMES
+fb01d7d9809a  docker.io/swebench/sweb.eval.x86_64.sympy_1776_sympy-14711:latest  sleep infinity  22 seconds ago  Up 23 seconds              agent_smith_sympy__sympy-14711_c9bcd7
+7f3f25d18970  docker.io/swebench/sweb.eval.x86_64.sympy_1776_sympy-13480:latest  sleep infinity  4 seconds ago   Up 5 seconds               agent_smith_sympy__sympy-13480_3d2c6e
+### 2026-12-12T13:58:12+01:00 after groq_qwen-qwen3.8-27b_sympy__sympy-14711 (lane groq)
+CONTAINER ID  IMAGE                                                              COMMAND         CREATED             STATUS             PORTS       NAMES
+721f69104423  docker.io/swebench/sweb.eval.x86_64.sympy_1776_sympy-14711:latest  sleep infinity  About a minute ago  Up About a minute              agent_smith_sympy__sympy-14711_e45367
+3224fd5eba6b  docker.io/swebench/sweb.eval.x86_64.sympy_1776_sympy-14711:latest  sleep infinity  59 seconds ago      Up 59 seconds                  agent_smith_sympy__sympy-14711_a5a0e7
+### 2026-12-12T13:58:50+01:00 after gemini_gemini-3.5-flash-lite_sympy__sympy-14711 (lane gemini)
+CONTAINER ID  IMAGE                                                               COMMAND         CREATED             STATUS             PORTS       NAMES
+3224fd5eba6b  docker.io/swebench/sweb.eval.x86_64.sympy_1776_sympy-14711:latest   sleep infinity  About a minute ago  Up About a minute              agent_smith_sympy__sympy-14711_a5a0e7
+daa9640a2b97  docker.io/swebench/sweb.eval.x86_64.pydata_1776_xarray-4629:latest  sleep infinity  36 seconds ago      Stopping                       agent_smith_pydata__xarray-4629_126649
+### 2026-12-12T13:59:04+01:00 after groq_qwen-qwen3.8-27b_pydata__xarray-4629 (lane groq)
+CONTAINER ID  IMAGE                                                               COMMAND         CREATED             STATUS             PORTS       NAMES
+3224fd5eba6b  docker.io/swebench/sweb.eval.x86_64.sympy_1776_sympy-14711:latest   sleep infinity  About a minute ago  Up About a minute              agent_smith_sympy__sympy-14711_a5a0e7
+b383fd2384bd  docker.io/swebench/sweb.eval.x86_64.pydata_1776_xarray-4629:latest  sleep infinity  14 seconds ago      Up 14 seconds                  agent_smith_pydata__xarray-4629_da9d2f
+### 2026-12-12T14:00:19+01:00 after gemini_gemini-3.5-flash-lite_pydata__xarray-4629 (lane gemini)
+CONTAINER ID  IMAGE                                                               COMMAND         CREATED         STATUS         PORTS       NAMES
+65cde7427b41  docker.io/swebench/sweb.eval.x86_64.pydata_1776_xarray-4629:latest  sleep infinity  57 seconds ago  Up 58 seconds              agent_smith_pydata__xarray-4629_9a2934
+### 2026-12-12T14:05:11+01:00 after openrouter_meta-muse-ember-1.1-free_sympy__sympy-13480 (lane openrouter)
+CONTAINER ID  IMAGE                                                              COMMAND         CREATED        STATUS        PORTS       NAMES
+731cd7c59e05  docker.io/swebench/sweb.eval.x86_64.sympy_1776_sympy-14711:latest  sleep infinity  3 minutes ago  Up 3 minutes              agent_smith_sympy__sympy-14711_179380
+### 2026-12-12T14:06:11+01:00 after openrouter_meta-muse-ember-1.1-free_sympy__sympy-14711 (lane openrouter)
+CONTAINER ID  IMAGE                                                              COMMAND         CREATED        STATUS        PORTS       NAMES
+731cd7c59e05  docker.io/swebench/sweb.eval.x86_64.sympy_1776_sympy-14711:latest  sleep infinity  4 minutes ago  Up 4 minutes              agent_smith_sympy__sympy-14711_179380
+### 2026-12-12T14:07:42+01:00 after openrouter_meta-muse-ember-1.1-free_pydata__xarray-4629 (lane openrouter)
+CONTAINER ID  IMAGE                                                              COMMAND         CREATED        STATUS        PORTS       NAMES
+731cd7c59e05  docker.io/swebench/sweb.eval.x86_64.sympy_1776_sympy-14711:latest  sleep infinity  6 minutes ago  Up 6 minutes              agent_smith_sympy__sympy-14711_179380
+### 2026-12-13T09:44:52+01:00 after gemini_gemini-3.5-flash_sympy__sympy-13480 (lane gemini)
+CONTAINER ID  IMAGE                                                              COMMAND         CREATED         STATUS         PORTS       NAMES
+46bfbf1d5d51  docker.io/swebench/sweb.eval.x86_64.sympy_1776_sympy-13480:latest  sleep infinity  57 seconds ago  Up 57 seconds              agent_smith_sympy__sympy-13480_f94712
+### 2026-12-13T09:45:49+01:00 after openrouter_nvidia-nemotron-3-ultra-550b-a55b-free_sympy__sympy-13480 (lane openrouter)
+CONTAINER ID  IMAGE                                                              COMMAND         CREATED         STATUS         PORTS       NAMES
+2fea9453a06b  docker.io/swebench/sweb.eval.x86_64.sympy_1776_sympy-14711:latest  sleep infinity  56 seconds ago  Up 56 seconds              agent_smith_sympy__sympy-14711_4def0d
+### 2026-12-13T09:46:24+01:00 after gemini_gemini-3.5-flash_sympy__sympy-14711 (lane gemini)
+CONTAINER ID  IMAGE                                                              COMMAND         CREATED         STATUS         PORTS       NAMES
+72ba7512918a  docker.io/swebench/sweb.eval.x86_64.sympy_1776_sympy-14711:latest  sleep infinity  34 seconds ago  Up 34 seconds              agent_smith_sympy__sympy-14711_582f47
+### 2026-12-13T09:49:01+01:00 after gemini_gemini-3.5-flash_pydata__xarray-4629 (lane gemini)
+CONTAINER ID  IMAGE       COMMAND     CREATED     STATUS      PORTS       NAMES
+### 2026-12-13T09:49:01+01:00 after openrouter_nvidia-nemotron-3-ultra-550b-a55b-free_sympy__sympy-14711 (lane openrouter)
+CONTAINER ID  IMAGE       COMMAND     CREATED     STATUS      PORTS       NAMES
+### 2026-12-13T09:51:45+01:00 after openrouter_nvidia-nemotron-3-ultra-550b-a55b-free_pydata__xarray-4629 (lane openrouter)
+CONTAINER ID  IMAGE       COMMAND     CREATED     STATUS      PORTS       NAMES
+### 2026-12-13T09:52:21+01:00 after openrouter_nvidia-nemotron-3.5-lightning-free_sympy__sympy-13480 (lane openrouter)
+CONTAINER ID  IMAGE       COMMAND     CREATED     STATUS      PORTS       NAMES
+### 2026-12-13T09:53:50+01:00 after openrouter_nvidia-nemotron-3.5-lightning-free_sympy__sympy-14711 (lane openrouter)
+CONTAINER ID  IMAGE       COMMAND     CREATED     STATUS      PORTS       NAMES
+### 2026-12-13T09:54:48+01:00 after openrouter_nvidia-nemotron-3.5-lightning-free_pydata__xarray-4629 (lane openrouter)
+CONTAINER ID  IMAGE       COMMAND     CREATED     STATUS      PORTS       NAMES
+### 2026-12-13T10:42:01+01:00 final unfiltered listing after grading (podman ps -a)
+CONTAINER ID  IMAGE       COMMAND     CREATED     STATUS      PORTS       NAMES
