@@ -1,0 +1,6 @@
+[2026-12-13T10:31:51+01:00] START groq_qwen-qwen3.8-27b_sympy__sympy-13480
+[2026-12-13T10:32:10+01:00] END groq_qwen-qwen3.8-27b_sympy__sympy-13480 rc=0 wall=19s
+[2026-12-13T10:32:15+01:00] START groq_qwen-qwen3.8-27b_sympy__sympy-14711
+[2026-12-13T10:33:50+01:00] END groq_qwen-qwen3.8-27b_sympy__sympy-14711 rc=0 wall=95s
+[2026-12-13T10:33:55+01:00] START groq_qwen-qwen3.8-27b_pydata__xarray-4629
+[2026-12-13T10:35:07+01:00] END groq_qwen-qwen3.8-27b_pydata__xarray-4629 rc=0 wall=72s

@@ -1,0 +1,46 @@
+--- 1/3 dump ---
+Task 65 dumped to: <local>/agent_smith/results/v4_ablation/exam_default/mbpp_seed10/mbpp_task.json
+Task saved to: <local>/agent_smith/results/v4_ablation/exam_default/mbpp_seed10/mbpp_task.json
+
+--- 2/3 run your agent (timeout 120s) ---
+warning: `VIRTUAL_ENV=<local>/agent_smith/moulinette/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+[Warning] LLM error (Attempt 1/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Provider Disabled] provider 0 skipped for this run: Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: h
+[Provider Fallback] Switching index providers 0 to 1(model -> qwen/qwen3.8-27b)
+[Evaluation Logger] Logs successfully saved to: evaluations/mbpp/2026-12-09_15-31-03/65
+[Success] MBPP Task '65' processed correctly.
+Solution exported to: <local>/agent_smith/results/v4_ablation/exam_default/mbpp_seed10/mbpp_solution.json
+Agent finished in 9.0s
+
+--- 3/3 validate ---
+
+============================================================
+VALIDATING SOLUTION
+============================================================
+Task ID: 65
+Benchmark: mbpp
+Success claimed: False
+
+============================================================
+STEP 1: CORRECTNESS VALIDATION
+============================================================
+Correctness check detail: Traceback (most recent call last):
+  File "<string>", line 2, in <module>
+NameError: name 'recursive_list_sum' is not defined
+Correctness: FAILED
+
+============================================================
+STEP 2: METRICS VALIDATION
+============================================================
+Iterations: 1 / 10 OK
+Input tokens: 511 / 6000 OK
+Output tokens: 1500 / 1500 OK
+Time: 6.6s / 120.0s OK
+Metrics: VALID
+
+============================================================
+FINAL RESULT
+============================================================
+Correctness: FAILED
+Metrics: VALID
+Overall: FAILED

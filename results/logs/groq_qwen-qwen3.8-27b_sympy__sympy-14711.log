@@ -1,134 +1,85 @@
-[Docker] Starting a container agent_smith_sympy__sympy-14711_f254b0 with an Image swebench/sweb.eval.x86_64.sympy_1776_sympy-14711:latest...
-[Docker] Container agent_smith_sympy__sympy-14711_f254b0 started successfully.
-[Warning] LLM error (Attempt 1/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 7303, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
+Processing request of type ListToolsRequest
+Processing request of type ListResourcesRequest
+Processing request of type ListResourceTemplatesRequest
+Processing request of type ListPromptsRequest
+Processing request of type ListToolsRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+[Docker] Starting a container agent_smith_sympy__sympy-14711_c9bcd7 with an Image swebench/sweb.eval.x86_64.sympy_1776_sympy-14711:latest...
+[Docker] Container agent_smith_sympy__sympy-14711_c9bcd7 started successfully.
+[Warning] LLM error (Attempt 1/12): Error code: 429 - Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 6475, Requested 1644. Please try again in 9.591428571s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
 [Token Rotation] Rotating to the next API key.
-[Warning] LLM error (Attempt 2/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m9arw6tbe88vgffjrazs17h0` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 7303, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Provider Fallback] Switching index providers 0 to 1(model -> nvidia/nemotron-3-ultra-550b-a55b:free)
-[Warning] LLM error (Attempt 3/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Warning] LLM error (Attempt 1/12): Error code: 429 - Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m9arw6tbe88vgffjrazs17h0` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 6844, Requested 2525. Please try again in 20.305714285s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
+[Provider Fallback] Switching index providers 0 to 1 (model -> gemini-3.5-flash-lite)
+[Provider Restore] Returning to provider 0 (model -> qwen/qwen3.8-27b)
+[Warning] LLM error (Attempt 1/12): Error code: 429 - Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 5464, Requested 2733. Please try again in 10.26s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
 [Token Rotation] Rotating to the next API key.
-[Provider Restore] Returning to primary provider 0 (model -> qwen/qwen3.8-27b)
-[Warning] LLM error (Attempt 1/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 7735, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
+[Warning] LLM error (Attempt 2/12): Error code: 429 - Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m9arw6tbe88vgffjrazs17h0` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 6195, Requested 2733. Please try again in 16.525714285s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
+[Provider Fallback] Switching index providers 0 to 1 (model -> gemini-3.5-flash-lite)
+[Provider Restore] Returning to provider 0 (model -> qwen/qwen3.8-27b)
+[Warning] LLM error (Attempt 1/12): Error code: 429 - Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 4621, Requested 2794. Please try again in 3.557142857s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
 [Token Rotation] Rotating to the next API key.
-[Warning] LLM error (Attempt 2/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m9arw6tbe88vgffjrazs17h0` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 7735, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Provider Fallback] Switching index providers 0 to 1(model -> nvidia/nemotron-3-ultra-550b-a55b:free)
-[Warning] LLM error (Attempt 3/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Warning] LLM error (Attempt 2/12): Error code: 429 - Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m9arw6tbe88vgffjrazs17h0` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 5352, Requested 2794. Please try again in 9.822857142s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
+[Provider Fallback] Switching index providers 0 to 1 (model -> gemini-3.5-flash-lite)
+[Warning] LLM error (Attempt 3/12): Error code: 429
 [Token Rotation] Rotating to the next API key.
-[Provider Restore] Returning to primary provider 0 (model -> qwen/qwen3.8-27b)
-[Warning] LLM error (Attempt 1/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 8180, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
+[Provider Restore] Returning to provider 0 (model -> qwen/qwen3.8-27b)
+[Warning] LLM error (Attempt 1/12): Error code: 429 - Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 5493, Requested 3074. Please try again in 13.431428571s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
 [Token Rotation] Rotating to the next API key.
-[Warning] LLM error (Attempt 2/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m9arw6tbe88vgffjrazs17h0` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 8180, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Provider Fallback] Switching index providers 0 to 1(model -> nvidia/nemotron-3-ultra-550b-a55b:free)
-[Warning] LLM error (Attempt 3/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Warning] LLM error (Attempt 1/12): Error code: 429 - Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m9arw6tbe88vgffjrazs17h0` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 6148, Requested 3536. Please try again in 23.005714285s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
+[Provider Fallback] Switching index providers 0 to 1 (model -> gemini-3.5-flash-lite)
+[Warning] LLM error (Attempt 2/12): Error code: 429
 [Token Rotation] Rotating to the next API key.
-[Provider Restore] Returning to primary provider 0 (model -> qwen/qwen3.8-27b)
-[Warning] LLM error (Attempt 1/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 8293, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Token Rotation] Rotating to the next API key.
-[Warning] LLM error (Attempt 2/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m9arw6tbe88vgffjrazs17h0` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 8293, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Provider Fallback] Switching index providers 0 to 1(model -> nvidia/nemotron-3-ultra-550b-a55b:free)
-[Warning] LLM error (Attempt 3/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
-[Token Rotation] Rotating to the next API key.
-[Provider Restore] Returning to primary provider 0 (model -> qwen/qwen3.8-27b)
-[Warning] LLM error (Attempt 1/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 8650, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Token Rotation] Rotating to the next API key.
-[Warning] LLM error (Attempt 2/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m9arw6tbe88vgffjrazs17h0` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 8650, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Provider Fallback] Switching index providers 0 to 1(model -> nvidia/nemotron-3-ultra-550b-a55b:free)
-[Warning] LLM error (Attempt 3/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
-[Token Rotation] Rotating to the next API key.
-[Provider Restore] Returning to primary provider 0 (model -> qwen/qwen3.8-27b)
-[Warning] LLM error (Attempt 1/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 9378, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Token Rotation] Rotating to the next API key.
-[Warning] LLM error (Attempt 2/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m9arw6tbe88vgffjrazs17h0` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 9378, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Provider Fallback] Switching index providers 0 to 1(model -> nvidia/nemotron-3-ultra-550b-a55b:free)
-[Warning] LLM error (Attempt 3/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
-[Token Rotation] Rotating to the next API key.
-[Provider Restore] Returning to primary provider 0 (model -> qwen/qwen3.8-27b)
-[Warning] LLM error (Attempt 1/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 9474, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Token Rotation] Rotating to the next API key.
-[Warning] LLM error (Attempt 2/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m9arw6tbe88vgffjrazs17h0` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 9474, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Provider Fallback] Switching index providers 0 to 1(model -> nvidia/nemotron-3-ultra-550b-a55b:free)
-[Warning] LLM error (Attempt 3/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
-[Token Rotation] Rotating to the next API key.
-[Provider Restore] Returning to primary provider 0 (model -> qwen/qwen3.8-27b)
-[Warning] LLM error (Attempt 1/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 10180, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Token Rotation] Rotating to the next API key.
-[Warning] LLM error (Attempt 2/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m9arw6tbe88vgffjrazs17h0` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 10180, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Provider Fallback] Switching index providers 0 to 1(model -> nvidia/nemotron-3-ultra-550b-a55b:free)
-[Warning] LLM error (Attempt 3/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
-[Token Rotation] Rotating to the next API key.
-[Provider Restore] Returning to primary provider 0 (model -> qwen/qwen3.8-27b)
-[Warning] LLM error (Attempt 1/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 11372, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Token Rotation] Rotating to the next API key.
-[Warning] LLM error (Attempt 2/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m9arw6tbe88vgffjrazs17h0` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 11372, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Provider Fallback] Switching index providers 0 to 1(model -> nvidia/nemotron-3-ultra-550b-a55b:free)
-[Warning] LLM error (Attempt 3/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
-[Token Rotation] Rotating to the next API key.
-[Provider Restore] Returning to primary provider 0 (model -> qwen/qwen3.8-27b)
-[Warning] LLM error (Attempt 1/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 11774, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Token Rotation] Rotating to the next API key.
-[Warning] LLM error (Attempt 2/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m9arw6tbe88vgffjrazs17h0` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 11774, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Provider Fallback] Switching index providers 0 to 1(model -> nvidia/nemotron-3-ultra-550b-a55b:free)
-[Warning] LLM error (Attempt 3/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
-[Token Rotation] Rotating to the next API key.
-[Provider Restore] Returning to primary provider 0 (model -> qwen/qwen3.8-27b)
-[Warning] LLM error (Attempt 1/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 12071, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Token Rotation] Rotating to the next API key.
-[Warning] LLM error (Attempt 2/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m9arw6tbe88vgffjrazs17h0` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 12071, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Provider Fallback] Switching index providers 0 to 1(model -> nvidia/nemotron-3-ultra-550b-a55b:free)
-[Warning] LLM error (Attempt 3/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
-[Token Rotation] Rotating to the next API key.
-[Provider Restore] Returning to primary provider 0 (model -> qwen/qwen3.8-27b)
-[Warning] LLM error (Attempt 1/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 12130, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Token Rotation] Rotating to the next API key.
-[Warning] LLM error (Attempt 2/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m9arw6tbe88vgffjrazs17h0` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 12130, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Provider Fallback] Switching index providers 0 to 1(model -> nvidia/nemotron-3-ultra-550b-a55b:free)
-[Warning] LLM error (Attempt 3/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
-[Token Rotation] Rotating to the next API key.
-[Provider Restore] Returning to primary provider 0 (model -> qwen/qwen3.8-27b)
-[Warning] LLM error (Attempt 1/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 12189, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Token Rotation] Rotating to the next API key.
-[Warning] LLM error (Attempt 2/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m9arw6tbe88vgffjrazs17h0` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 12189, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Provider Fallback] Switching index providers 0 to 1(model -> nvidia/nemotron-3-ultra-550b-a55b:free)
-[Warning] LLM error (Attempt 3/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
-[Token Rotation] Rotating to the next API key.
-[Provider Restore] Returning to primary provider 0 (model -> qwen/qwen3.8-27b)
-[Warning] LLM error (Attempt 1/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 12559, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Token Rotation] Rotating to the next API key.
-[Warning] LLM error (Attempt 2/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m9arw6tbe88vgffjrazs17h0` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 12559, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Provider Fallback] Switching index providers 0 to 1(model -> nvidia/nemotron-3-ultra-550b-a55b:free)
-[Warning] LLM error (Attempt 3/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
-[Token Rotation] Rotating to the next API key.
-[Provider Restore] Returning to primary provider 0 (model -> qwen/qwen3.8-27b)
-[Warning] LLM error (Attempt 1/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 12729, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Token Rotation] Rotating to the next API key.
-[Warning] LLM error (Attempt 2/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m9arw6tbe88vgffjrazs17h0` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 12729, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Provider Fallback] Switching index providers 0 to 1(model -> nvidia/nemotron-3-ultra-550b-a55b:free)
-[Warning] LLM error (Attempt 3/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
-[Token Rotation] Rotating to the next API key.
-[Provider Restore] Returning to primary provider 0 (model -> qwen/qwen3.8-27b)
-[Warning] LLM error (Attempt 1/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 12984, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Token Rotation] Rotating to the next API key.
-[Warning] LLM error (Attempt 2/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m9arw6tbe88vgffjrazs17h0` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 12984, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Provider Fallback] Switching index providers 0 to 1(model -> nvidia/nemotron-3-ultra-550b-a55b:free)
-[Warning] LLM error (Attempt 3/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
-[Token Rotation] Rotating to the next API key.
-[Provider Restore] Returning to primary provider 0 (model -> qwen/qwen3.8-27b)
-[Warning] LLM error (Attempt 1/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 13161, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Token Rotation] Rotating to the next API key.
-[Warning] LLM error (Attempt 2/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m9arw6tbe88vgffjrazs17h0` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 13161, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Provider Fallback] Switching index providers 0 to 1(model -> nvidia/nemotron-3-ultra-550b-a55b:free)
-[Warning] LLM error (Attempt 3/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
-[Token Rotation] Rotating to the next API key.
-[Provider Restore] Returning to primary provider 0 (model -> qwen/qwen3.8-27b)
-[Warning] LLM error (Attempt 1/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 13521, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Token Rotation] Rotating to the next API key.
-[Warning] LLM error (Attempt 2/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m9arw6tbe88vgffjrazs17h0` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 13521, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
-[Provider Fallback] Switching index providers 0 to 1(model -> nvidia/nemotron-3-ultra-550b-a55b:free)
-[Warning] LLM error (Attempt 3/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
-[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 3/12): Error code: 429
+[Provider Fallback] Switching index providers 1 to 2 (model -> nvidia/nemotron-3-ultra-550b-a55b:free)
 [Warning] LLM error (Attempt 4/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
-[Provider Fallback] Switching index providers 1 to 2(model -> gemini-3.5-flash-lite)
-[Docker] Cleaning and Deleting a Container agent_smith_sympy__sympy-14711_f254b0
-[Docker] Container agent_smith_sympy__sympy-14711_f254b0 successfully deleted.
-[Evaluation Logger] Logs successfully saved to: evaluations/swebench/2026-12-09_10-19-31/sympy__sympy-14711
+[Key Dead] Key 0 of provider 2 skipped for the rest of the run.
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 5/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Key Dead] Key 1 of provider 2 skipped for the rest of the run.
+[Provider Fallback] Switching index providers 2 to 0 (model -> qwen/qwen3.8-27b)
+[Warning] LLM error (Attempt 1/12): Error code: 429 - Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 6740, Requested 3650. Please try again in 29.057142857s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 2/12): Error code: 429 - Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m9arw6tbe88vgffjrazs17h0` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 4092, Requested 3650. Please try again in 6.359999999s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
+[Provider Fallback] Switching index providers 0 to 1 (model -> gemini-3.5-flash-lite)
+[Provider Restore] Returning to provider 0 (model -> qwen/qwen3.8-27b)
+[Warning] LLM error (Attempt 1/12): Error code: 429 - Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 5793, Requested 4375. Please try again in 27.154285714s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 2/12): Error code: 429 - Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m9arw6tbe88vgffjrazs17h0` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 4288, Requested 4375. Please try again in 14.254285714s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
+[Provider Fallback] Switching index providers 0 to 1 (model -> gemini-3.5-flash-lite)
+[Provider Restore] Returning to provider 0 (model -> qwen/qwen3.8-27b)
+[Warning] LLM error (Attempt 1/12): Error code: 429 - Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 4937, Requested 6425. Please try again in 37.388571428s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 2/12): Error code: 429 - Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m9arw6tbe88vgffjrazs17h0` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 3432, Requested 6425. Please try again in 24.488571428s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
+[Provider Fallback] Switching index providers 0 to 1 (model -> gemini-3.5-flash-lite)
+[Provider Restore] Returning to provider 0 (model -> qwen/qwen3.8-27b)
+[Warning] LLM error (Attempt 1/12): Error code: 429 - Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 4058, Requested 6622. Please try again in 31.542857142s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 2/12): Error code: 429 - Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m9arw6tbe88vgffjrazs17h0` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 2554, Requested 6622. Please try again in 18.651428571s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
+[Provider Fallback] Switching index providers 0 to 1 (model -> gemini-3.5-flash-lite)
+[Provider Restore] Returning to provider 0 (model -> qwen/qwen3.8-27b)
+[Warning] LLM error (Attempt 1/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 7360, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
+[Provider Dead] Provider 0 (https://api.groq.com/openai/v1) skipped for the rest of the run.
+[Provider Fallback] Switching index providers 0 to 1 (model -> gemini-3.5-flash-lite)
+[Docker] Cleaning and Deleting a Container agent_smith_sympy__sympy-14711_c9bcd7
+[Docker] Container agent_smith_sympy__sympy-14711_c9bcd7 successfully deleted.
+[Evaluation Logger] Logs successfully saved to: evaluations/swebench/2026-12-12_13-58-07/sympy__sympy-14711
 [Success] SWE-bench Assignment 'sympy__sympy-14711' processed correctly.
 Solution exported to: results/groq_qwen-qwen3.8-27b_sympy__sympy-14711.json

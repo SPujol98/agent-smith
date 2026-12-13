@@ -1,9 +1,62 @@
-[Docker] Starting a container agent_smith_sympy__sympy-14711_f6f31f with an Image swebench/sweb.eval.x86_64.sympy_1776_sympy-14711:latest...
-[Docker] Container agent_smith_sympy__sympy-14711_f6f31f started successfully.
+Processing request of type ListToolsRequest
+Processing request of type ListResourcesRequest
+Processing request of type ListResourceTemplatesRequest
+Processing request of type ListPromptsRequest
+Processing request of type ListToolsRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+[Docker] Starting a container agent_smith_sympy__sympy-14711_e45367 with an Image swebench/sweb.eval.x86_64.sympy_1776_sympy-14711:latest...
+[Docker] Container agent_smith_sympy__sympy-14711_e45367 started successfully.
 [Warning] LLM error (Attempt 1/12): Error code: 429
 [Token Rotation] Rotating to the next API key.
-[Docker] Cleaning and Deleting a Container agent_smith_sympy__sympy-14711_f6f31f
-[Docker] Container agent_smith_sympy__sympy-14711_f6f31f successfully deleted.
-[Evaluation Logger] Logs successfully saved to: evaluations/swebench/2026-12-09_10-07-48/sympy__sympy-14711
+[Warning] LLM error (Attempt 1/12): Error code: 429
+[Provider Fallback] Switching index providers 0 to 1 (model -> qwen/qwen3.8-27b)
+[Warning] LLM error (Attempt 2/12): Error code: 429 - Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 4689, Requested 6585. Please try again in 36.634285714s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 3/12): Error code: 429 - Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m9arw6tbe88vgffjrazs17h0` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 5343, Requested 6585. Please try again in 42.239999999s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
+[Provider Fallback] Switching index providers 1 to 2 (model -> nvidia/nemotron-3-ultra-550b-a55b:free)
+[Warning] LLM error (Attempt 4/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Key Dead] Key 0 of provider 2 skipped for the rest of the run.
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 5/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Key Dead] Key 1 of provider 2 skipped for the rest of the run.
+[Provider Fallback] Switching index providers 2 to 0 (model -> gemini-3.5-flash-lite)
+[Warning] LLM error (Attempt 6/12): Error code: 429
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 7/12): Error code: 429
+[Provider Fallback] Switching index providers 0 to 1 (model -> qwen/qwen3.8-27b)
+[Warning] LLM error (Attempt 8/12): Error code: 429 - Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 3000, Requested 6585. Please try again in 22.157142857s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
+[Token Rotation] Rotating to the next API key.
+[Provider Restore] Returning to provider 0 (model -> gemini-3.5-flash-lite)
+[Warning] LLM error (Attempt 1/12): Error code: 429
+[Token Rotation] Rotating to the next API key.
+[Docker] Cleaning and Deleting a Container agent_smith_sympy__sympy-14711_e45367
+[Docker] Container agent_smith_sympy__sympy-14711_e45367 successfully deleted.
+[Evaluation Logger] Logs successfully saved to: evaluations/swebench/2026-12-12_13-58-45/sympy__sympy-14711
 [Success] SWE-bench Assignment 'sympy__sympy-14711' processed correctly.
 Solution exported to: results/gemini_gemini-3.5-flash-lite_sympy__sympy-14711.json

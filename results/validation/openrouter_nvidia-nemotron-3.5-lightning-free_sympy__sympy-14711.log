@@ -1,0 +1,32 @@
+
+============================================================
+VALIDATING SOLUTION
+============================================================
+Task ID: sympy__sympy-14711
+Benchmark: swebench
+Success claimed: False
+
+============================================================
+STEP 1: CORRECTNESS VALIDATION
+============================================================
+Solution doesn't look like a git patch
+Correctness: FAILED
+
+============================================================
+STEP 2: METRICS VALIDATION
+============================================================
+Iterations: 21 / 30 OK
+Input tokens: 304158 / 300000 EXCEEDED
+Output tokens: 7240 / 10000 OK
+Time: 72.2s / 900.0s OK
+
+Errors:
+  - Input tokens 304158 exceeds limit 300000
+Metrics: INVALID
+
+============================================================
+FINAL RESULT
+============================================================
+Correctness: FAILED
+Metrics: INVALID
+Overall: FAILED

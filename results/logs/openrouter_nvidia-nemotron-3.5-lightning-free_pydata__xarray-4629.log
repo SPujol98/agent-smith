@@ -1,0 +1,38 @@
+Processing request of type ListToolsRequest
+Processing request of type ListResourcesRequest
+Processing request of type ListResourceTemplatesRequest
+Processing request of type ListPromptsRequest
+Processing request of type ListToolsRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+Processing request of type CallToolRequest
+[Docker] Starting a container agent_smith_pydata__xarray-4629_40ba01 with an Image swebench/sweb.eval.x86_64.pydata_1776_xarray-4629:latest...
+[Docker] Container agent_smith_pydata__xarray-4629_40ba01 started successfully.
+[Warning] LLM error (Attempt 1/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Key Dead] Key 0 of provider 0 skipped for the rest of the run.
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 2/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Key Dead] Key 1 of provider 0 skipped for the rest of the run.
+[Provider Fallback] Switching index providers 0 to 1 (model -> gemini-3.5-flash-lite)
+[Warning] LLM error (Attempt 3/12): Error code: 429
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 1/12): Error code: 429
+[Provider Fallback] Switching index providers 1 to 2 (model -> qwen/qwen3.8-27b)
+[Warning] LLM error (Attempt 2/12): Error code: 413 - Request too large for model `qwen/qwen3.8-27b` in organization `org_01m7d15scte03sksk9hbzd2wjf` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 10292, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing
+[Provider Dead] Provider 2 (https://api.groq.com/openai/v1) skipped for the rest of the run.
+[Provider Fallback] Switching index providers 2 to 1 (model -> gemini-3.5-flash-lite)
+[Docker] Cleaning and Deleting a Container agent_smith_pydata__xarray-4629_40ba01
+[Docker] Container agent_smith_pydata__xarray-4629_40ba01 successfully deleted.
+[Evaluation Logger] Logs successfully saved to: evaluations/swebench/2026-12-13_09-54-43/pydata__xarray-4629
+[Success] SWE-bench Assignment 'pydata__xarray-4629' processed correctly.
+Solution exported to: results/run3_quota_reset/openrouter_nvidia-nemotron-3.5-lightning-free_pydata__xarray-4629.json
