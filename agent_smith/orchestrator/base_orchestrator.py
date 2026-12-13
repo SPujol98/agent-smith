@@ -9,7 +9,7 @@ from typing import Any, Dict, List, Optional, Type
 from agent_smith.orchestrator.models import SolutionOutput, StepMetrics
 from agent_smith.sandbox.result import ExecutionResult
 from agent_smith.sandbox.runner import SandboxRunner
-from agent_smith.orchestrator.extraction import extract_code
+from agent_smith.orchestrator.extraction import extract_code, has_code_block
 from agent_smith.orchestrator.llm_manager import LLMProviderManager
 
 
@@ -26,6 +26,12 @@ class BaseOrchestrator(ABC):
     EMPTY_OUTPUT_NOTE = (
         "[Note] Your code ran but printed nothing. Use print() to see "
         "results, or call final_answer(...) when you are done."
+    )
+
+    INTERPRETED_FORMAT_NOTE = (
+        "[Note] No ```python``` block was found. Your answer was "
+        "interpreted as a tool call and run as the code shown below. "
+        "Prefer a ```python ... ``` block."
     )
 
     def __init__(
@@ -161,6 +167,10 @@ class BaseOrchestrator(ABC):
                 code_to_run = extract_code(raw_output)
 
                 formatting_warning = None
+                if not has_code_block(raw_output):
+                    formatting_warning = (
+                        f"{self.INTERPRETED_FORMAT_NOTE}\n{code_to_run}"
+                    )
                 if code_to_run == raw_output.strip():
 
                     formatting_warning = (

@@ -1,0 +1,11 @@
+diff --git c/.gitignore w/.gitignore
+index fbb3c0d..83ac5fe 100644
+--- c/.gitignore
++++ w/.gitignore
+@@ -18,3 +18,6 @@ venv/
+ .pytest_cache/
+ .coverage
+ htmlcov/
++
++# The moulinette is provided at evaluation time, never part of the project
++moulinette/

@@ -278,7 +278,7 @@ def search_function_or_class_definition_in_code(name: str) -> str:
 def find_references(name: str, filepath: str = "", line: int = 0) -> str:
     """Find all usages and references of a symbol across the workspace."""
     if filepath:
-        # [FIX G5] see _host_path()
+        # /testbed paths map to TESTBED_PATH; see _host_path()
         if err := _check_path(_host_path(filepath)):
             return err
     return _grep(

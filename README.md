@@ -60,6 +60,40 @@ The sandbox and the MCP tools are independent security domains: the sandbox rest
 
 Code extraction supports Python fences, Hermes/JSON `<tool_call>`, Qwen-style `<function=...>`, Anthropic `<invoke>`, and ReAct `Action` / `Action Input`. Bare tool calls are wrapped so return values appear in the Observation.
 
+The LLM is never left guessing what happened:
+
+- When a non-Python format was converted, the Observation starts with a note and shows the code that was actually run.
+- When no code was found, the Observation starts with a warning.
+- When the code printed nothing, the Observation suggests `print()` or `final_answer(...)`.
+- When a run times out, the Observation keeps the partial output.
+
+**Limits.** Before every LLM call the loop checks the remaining time and estimates the size of the next prompt. It stops *before* a call that would exceed the input-token budget. Each call is sent with `max_tokens` set to the remaining output budget (at most 2,048), and its request timeout is tied to the run deadline.
+
+| Limit | MBPP | SWE-bench |
+|---|---|---|
+| Iterations | 10 | 30 |
+| Input tokens | 6,000 | 300,000 |
+| Output tokens | 1,500 | 10,000 |
+| Time | 120 s | 900 s |
+
+**Providers.** Providers are tried in order, each with its default model:
+
+1. Google Gemini `gemini-3.5-flash-lite`
+2. Groq `qwen/qwen3.8-27b`
+3. OpenRouter `nvidia/nemotron-3-ultra-550b-a55b:free`
+
+Errors are classified:
+
+- **Transient errors** (503, rate limits) move to the next key or provider, with a back-off of 2/4/8/16 s.
+- **Daily-quota and authentication errors** disable that key for the rest of the run.
+- **Request-too-large errors** disable that provider for the rest of the run.
+
+**Cleanup (SWE-bench).** The task container is always removed:
+
+- **Normal end or error:** a `finally` block removes it.
+- **SIGTERM / SIGINT:** the agent writes the current `git diff` to `solution.json` before cleanup.
+- **`kill -9`:** a watchdog process, in its own session, removes the container when the agent dies.
+
 ---
 
 ## Sandbox Design
@@ -76,15 +110,15 @@ The sandbox is the safety boundary between untrusted LLM-generated code and the 
 ### Security layers
 
 1. **Static analysis (AST), before any execution.** The code is parsed and rejected with a `SecurityError` if it contains:
-   - imports of modules outside `authorized_imports`, or relative imports;
-   - direct calls to dynamic-execution or reflection functions (`eval`, `exec`, `compile`, `__import__`...);
    - access to dunder attributes or names (`obj.__class__`, `__subclasses__`, `__globals__`, `__builtins__`...), except a small allowlist of harmless ones such as `__init__` or `__name__`;
    - access to frame and code introspection attributes (`gi_frame`, `f_back`, `f_globals`, `tb_frame`...), which can be used to climb the call stack up to the runner's real builtins.
 
    A syntax error is not raised to the caller: it is returned as a failed execution so the LLM can fix it.
 
-2. **Allowlisted builtins (`BuiltinsGuard`).** The `__builtins__` of the sandboxed code is built from an empty dictionary and only receives an explicit list of safe builtins, the builtin exception classes and `__build_class__` (needed by `class` statements). Everything else does not exist inside the sandbox, including `getattr`, `setattr`, `delattr`, `globals`, `locals`, `vars`, `eval`, `exec`, `compile`, `input` and `breakpoint`. Two builtins are replaced by guarded versions:
-   - `__import__` checks every runtime import against the same allowlist as the AST validator, so the restriction does not depend on static analysis alone;
+   Imports and calls to `eval`, `exec`, `compile` and `__import__` are **not** rejected statically. They are checked **at run time** by the guards below. This way a blocked import is a normal Python exception (`ImportSecurityError`, both a `SecurityError` and an `ImportError`): the code can catch it, and the lines before it still run. Calling `validate_code_security()` with its default `check_imports=True` keeps the full static check for other callers.
+
+2. **Allowlisted builtins (`BuiltinsGuard`).** The `__builtins__` of the sandboxed code is built from an empty dictionary and only receives an explicit list of safe builtins, the builtin exception classes and `__build_class__` (needed by `class` statements). Everything else does not exist inside the sandbox, including `getattr`, `setattr`, `delattr`, `globals`, `locals`, `vars`, `eval`, `exec`, `compile`, `input` and `breakpoint`. `eval`, `exec` and `compile` exist only as stubs that raise `SecurityError`. Two builtins are replaced by guarded versions:
+   - `__import__` checks every import against `authorized_imports` (`pkg.*` also allows submodules) and raises `ImportSecurityError` otherwise;
    - `open` goes through `FileSystemGuard`.
 
 3. **Filesystem restriction (`FileSystemGuard`).** Paths are resolved with `Path.resolve()`, which normalizes `..` and follows symlinks, and are accepted only if they are inside one of the `allowed_directories` (`Path.is_relative_to`). Anything else raises a `SecurityError`.
@@ -157,13 +191,21 @@ make install        # runs `uv sync`
 
 ### API keys
 
-API keys are read from environment variables / `.env`, never hardcoded:
+API keys are read from environment variables / `.env`, never hardcoded. Copy the template and fill in your own free-tier keys:
 
 ```bash
-export OPENROUTER_API_KEYS="key1,key2"
-export GROQ_API_KEYS="key1,key2"
-export GOOGLE_GEMINI_KEYS="key1,key2"
+cp .env.example .env    # GOOGLE_GEMINI_KEYS, GROQ_API_KEYS, OPENROUTER_API_KEYS
 ```
+
+Each variable accepts one key or a comma-separated list. The singular names (`GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`) also work.
+
+### Configuration files
+
+| File | Configures |
+|---|---|
+| `sandbox_template.json` | Sandbox: `authorized_imports`, `allowed_directories`, `max_execution_time_seconds` (30), `max_memory_mb` (512) |
+| `.env.example` | Models: the API key variables, the provider order and the default model of each provider |
+| `agent_smith/orchestrator/config_api.py` | Models: provider URLs and default models in code. `--model-name` / `--provider-url` override them for one run. |
 
 ### Sandbox
 
@@ -214,10 +256,22 @@ make clean          # remove caches and the virtual environment
 
 See [`BENCHMARK_REPORT.md`](BENCHMARK_REPORT.md) for the full multi-model comparison, provider reliability, intermediary metrics and ablation study.
 
-| Benchmark | Highlight | Notes |
+Final code, official exam scripts, default configuration (no `--model-name`):
+
+| Exam | Result | Pass target |
 |---|---|---|
-| MBPP | Solved sample task in 3 iterations | Moulinette pass target: 4/5 |
-| SWE-bench | `sympy__sympy-14711` and `django__django-11066` resolved | Moulinette pass target: 2/3 |
+| `exam_mbpp.sh` | **5/5** | 4/5 |
+| `exam_swebench.sh` | **3/3** (`sympy__sympy-18189`, `sympy__sympy-13480`, `django__django-11066`); no container left behind | 2/3 |
+| `exam_sandbox.sh` | **14/14** | 14/14 |
+
+Key findings from the report:
+
+- **Best accuracy and token cost on SWE-bench:** `qwen/qwen3.8-27b` on Groq.
+- **Fastest model:** `gemini-3.5-flash-lite`, at about 1.2 s per call.
+- **Why Gemini is first:** the evaluation passes no model name, and Qwen's reasoning used up MBPP's 1,500-token output budget, so Gemini Flash-Lite is the first provider and Qwen the second.
+- **Ablation:** checking the budget before each call removed every limit violation (3/11 → 0/11 runs).
+
+The backing `solution.json` files are in [`results/`](results/).
 
 ---
 
@@ -236,4 +290,8 @@ See [`BENCHMARK_REPORT.md`](BENCHMARK_REPORT.md) for the full multi-model compar
 ### Use of AI
 - **Code review of the sandbox:** finding bugs and bad practices, such as imports failing inside the sandbox, the runner failing on `pkg.*` patterns, MBPP tests executed without the sandbox, and SWE-bench tools without path validation.
 - **Sandbox design discussion:** the trade-offs between in-process `exec` and a child process, the builtins allowlist, the AST checks against sandbox escapes, and how to apply memory limits without affecting the agent.
-- **Documentation:** help structuring and reviewing this README.
+- **Benchmark runs and analysis:** scripting the multi-model runs, extracting the metrics from the `solution.json` files and drafting `BENCHMARK_REPORT.md`. We chose the models and tasks and checked the conclusions against the data.
+- **Agent fixes found by the benchmark and the exam scripts:** budget checks before each LLM call, SIGTERM handling, error classification, the container watchdog and the runtime import guard. Each fix came with unit tests, and we reviewed and reran it with the official exam scripts.
+- **Documentation:** help structuring and reviewing this README and the benchmark report.
+
+All AI output was reviewed by us. We can explain and modify every part of the code.

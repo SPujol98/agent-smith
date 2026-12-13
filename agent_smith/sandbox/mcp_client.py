@@ -49,7 +49,7 @@ FORWARDED_ENV_VARS: tuple[str, ...] = (
 def server_environment(
     extra: dict[str, str] | None = None,
 ) -> dict[str, str]:
-    """[FIX G5] Environment for a stdio MCP server.
+    """Environment for a stdio MCP server.
 
     The FORWARDED_ENV_VARS that are set in our environment, plus `extra`
     (which wins: e.g. the orchestrator's SWE_CONTAINER). stdio_client adds
