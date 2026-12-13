@@ -6,18 +6,62 @@ loop; synchronous code sends requests to that loop and waits for them.
 """
 
 import asyncio
+import os
 import shlex
 import threading
 from collections.abc import Awaitable, Callable
+from contextlib import AsyncExitStack
 from types import TracebackType
 from typing import Any, TypeVar
 
-from mcp import Client, MCPError, StdioServerParameters
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+from mcp.shared.exceptions import McpError
+from mcp.shared.memory import create_connected_server_and_client_session
 from mcp.types import CallToolResult, Tool
+from pydantic import AnyUrl, ValidationError
 
 from agent_smith.sandbox.mcp_manual import build_manual
+try:
+    from mcp.client.streamable_http import (
+        streamable_http_client as _http_client,
+    )
+except ImportError:  # pragma: no cover - depends on the installed 1.x
+    from mcp.client.streamable_http import (  # type: ignore[assignment]
+        streamablehttp_client as _http_client,
+    )
+
+MCPError = McpError
 
 _T = TypeVar("_T")
+
+FORWARDED_ENV_VARS: tuple[str, ...] = (
+    "TESTBED_PATH",
+    "SWE_CONTAINER",
+    "SWE_BENCH_TEST_CMD",
+    "DOCKER_HOST",
+    "DOCKER_CONTEXT",
+    "DOCKER_CONFIG",
+    "CONTAINER_HOST",
+)
+
+
+def server_environment(
+    extra: dict[str, str] | None = None,
+) -> dict[str, str]:
+    """[FIX G5] Environment for a stdio MCP server.
+
+    The FORWARDED_ENV_VARS that are set in our environment, plus `extra`
+    (which wins: e.g. the orchestrator's SWE_CONTAINER). stdio_client adds
+    the minimal base environment (PATH, HOME...) on top of nothing else.
+    """
+    env = {
+        name: os.environ[name]
+        for name in FORWARDED_ENV_VARS
+        if name in os.environ
+    }
+    env.update(extra or {})
+    return env
 
 
 class MCPToolError(Exception):
@@ -34,9 +78,9 @@ def _result_value(result: CallToolResult) -> Any:
         getattr(block, "text", f"[{block.type} content]")
         for block in result.content
     )
-    if result.is_error:
+    if result.isError:
         raise MCPToolError(text or "The tool reported an error")
-    structured = result.structured_content
+    structured = result.structuredContent
     if structured is None:
         return text
     if set(structured) == {"result"}:
@@ -54,7 +98,7 @@ class MCPClient:
         self._thread = threading.Thread(target=self._run_loop, daemon=True)
         self._ready = threading.Event()
         self._stop: asyncio.Event | None = None
-        self._client: Client | None = None
+        self._client: ClientSession | None = None
         self._error: BaseException | None = None
 
     def sandbox_functions(self) -> dict[str, Callable[..., Any]]:
@@ -95,7 +139,7 @@ class MCPClient:
         if not parts:
             raise ValueError("Empty MCP server command")
         params = StdioServerParameters(
-            command=parts[0], args=parts[1:], env=env
+            command=parts[0], args=parts[1:], env=server_environment(env)
         )
         return cls(params)
 
@@ -135,12 +179,30 @@ class MCPClient:
         finally:
             self._loop.close()
 
+    async def _open_session(self, stack: AsyncExitStack) -> ClientSession:
+        target = self._target
+        if isinstance(target, StdioServerParameters):
+            read, write = await stack.enter_async_context(
+                stdio_client(target)
+            )
+        elif isinstance(target, str):
+            read, write, _ = await stack.enter_async_context(
+                _http_client(target)
+            )
+        else:
+            return await stack.enter_async_context(
+                create_connected_server_and_client_session(target)
+            )
+        session = await stack.enter_async_context(ClientSession(read, write))
+        await session.initialize()
+        return session
+
     async def _session(self) -> None:
         """Keep the connection open until __exit__ sets the stop event."""
         self._stop = asyncio.Event()
         try:
-            async with Client(self._target) as client:
-                self._client = client
+            async with AsyncExitStack() as stack:
+                self._client = await self._open_session(stack)
                 self._ready.set()
                 await self._stop.wait()
         except Exception as exc:
@@ -151,7 +213,9 @@ class MCPClient:
             self._client = None
             self._ready.set()
 
-    def _call(self, request: Callable[[Client], Awaitable[_T]]) -> _T:
+    def _call(
+        self, request: Callable[[ClientSession], Awaitable[_T]]
+    ) -> _T:
         """Run `request(client)` in the client's loop and wait for
         the result."""
         if self._client is None:
@@ -171,7 +235,7 @@ class MCPClient:
         while True:
             page = self._call(lambda c: getattr(c, method)(cursor=cursor))
             items.extend(getattr(page, field))
-            cursor = page.next_cursor
+            cursor = page.nextCursor
             if not cursor:
                 return items
 
@@ -187,7 +251,7 @@ class MCPClient:
 
     def _tool_function(self, tool: Tool) -> Callable[..., Any]:
         """Python function that calls `tool` on the server."""
-        params = list(tool.input_schema.get("properties", {}))
+        params = list(tool.inputSchema.get("properties", {}))
 
         def call(*args: Any, **kwargs: Any) -> Any:
             if len(args) > len(params):
@@ -227,12 +291,12 @@ class MCPClient:
         ]
         templates = [
             {
-                "uri": t.uri_template,
+                "uri": t.uriTemplate,
                 "name": t.name,
                 "description": t.description or "",
             }
             for t in self._collect(
-                "list_resource_templates", "resource_templates"
+                "list_resource_templates", "resourceTemplates"
             )
         ]
         return resources + templates
@@ -240,12 +304,16 @@ class MCPClient:
     def read_resource(self, uri: str) -> str:
         """Text content of a resource."""
         try:
-            result = self._call(lambda c: c.read_resource(uri))
+            url = AnyUrl(uri)
+        except ValidationError as exc:
+            raise MCPToolError(f"Invalid resource URI: {uri!r}") from exc
+        try:
+            result = self._call(lambda c: c.read_resource(url))
         except MCPError as exc:
             raise MCPToolError(str(exc)) from exc
         return "\n".join(
             getattr(item, "text", None)
-            or f"[binary content: {item.mime_type}]"
+            or f"[binary content: {item.mimeType}]"
             for item in result.contents
         )
 

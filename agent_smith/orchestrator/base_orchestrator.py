@@ -1,4 +1,6 @@
 # Generic Agent Loop (Thought -> Code -> Observation)
+import inspect
+import math
 import time
 from abc import ABC
 from datetime import datetime
@@ -12,6 +14,20 @@ from agent_smith.orchestrator.llm_manager import LLMProviderManager
 
 
 class BaseOrchestrator(ABC):
+
+    MAX_TOKENS_PER_CALL = 2048
+
+    DEADLINE_MARGIN_SECONDS = 10.0
+
+    CHARS_PER_TOKEN = 3.5
+
+    TOKENS_PER_MESSAGE = 4
+
+    EMPTY_OUTPUT_NOTE = (
+        "[Note] Your code ran but printed nothing. Use print() to see "
+        "results, or call final_answer(...) when you are done."
+    )
+
     def __init__(
         self,
         model_name: str,
@@ -41,6 +57,31 @@ class BaseOrchestrator(ABC):
         )
         self.sandbox_runner = SandboxRunner()
 
+    @classmethod
+    def _estimate_prompt_tokens(cls, messages: List[Dict[str, str]]) -> int:
+        chars = sum(len(m.get("content", "")) for m in messages)
+        return (
+            math.ceil(chars / cls.CHARS_PER_TOKEN)
+            + cls.TOKENS_PER_MESSAGE * len(messages)
+        )
+
+    def _llm_call_kwargs(
+        self, max_tokens: int, deadline: float
+    ) -> Dict[str, Any]:
+        try:
+            params = inspect.signature(self.llm_manager.call_llm).parameters
+        except (TypeError, ValueError):
+            return {}
+        accepts_kwargs = any(
+            p.kind is inspect.Parameter.VAR_KEYWORD for p in params.values()
+        )
+        kwargs: Dict[str, Any] = {}
+        if accepts_kwargs or "max_tokens" in params:
+            kwargs["max_tokens"] = max_tokens
+        if accepts_kwargs or "deadline" in params:
+            kwargs["deadline"] = deadline
+        return kwargs
+
     def run(
         self,
         task_id: str,
@@ -60,27 +101,48 @@ class BaseOrchestrator(ABC):
         total_requests = 0
         start_time = time.time()
 
+        deadline = (
+            start_time + self.max_time_seconds - self.DEADLINE_MARGIN_SECONDS
+        )
+
         success = False
         final_solution = ""
         error_message = None
 
         for iteration in range(1, self.max_iterations + 1):
             try:
-                elapsed_time = time.time() - start_time
-                if elapsed_time >= self.max_time_seconds:
+
+                if time.time() >= deadline:
                     error_message = (
                         "TimeLimitExceeded: "
                         f"{self.max_time_seconds}s exceeded."
                     )
                     break
 
-                if total_input_tokens >= self.max_input_tokens:
+                estimated_input = self._estimate_prompt_tokens(messages)
+                if (
+                    total_input_tokens + estimated_input
+                    > self.max_input_tokens
+                ):
                     error_message = (
-                        "TokenBudgetExceeded: Input tokens limit exceeded."
+                        "TokenBudgetExceeded: Input tokens limit exceeded "
+                        f"(next prompt ~{estimated_input} tokens, "
+                        f"{total_input_tokens} already used of "
+                        f"{self.max_input_tokens})."
                     )
                     break
 
-                llm_response = self.llm_manager.call_llm(messages)
+                remaining_output = self.max_output_tokens - total_output_tokens
+                if remaining_output <= 0:
+                    error_message = (
+                        "TokenBudgetExceeded: Output tokens limit exceeded."
+                    )
+                    break
+                max_tokens = min(remaining_output, self.MAX_TOKENS_PER_CALL)
+
+                llm_response = self.llm_manager.call_llm(
+                    messages, **self._llm_call_kwargs(max_tokens, deadline)
+                )
                 retries_count = llm_response.get("retries", 0)
                 total_requests += 1 + retries_count
 
@@ -120,6 +182,14 @@ class BaseOrchestrator(ABC):
                     sandbox_output_combined += (
                         f"\nError:\n{execution_result.error}"
                     )
+
+                if (
+                    not execution_result.is_finished
+                    and not (execution_result.stdout or "").strip()
+                    and not (execution_result.stderr or "").strip()
+                    and not execution_result.error
+                ):
+                    sandbox_output_combined += f"\n{self.EMPTY_OUTPUT_NOTE}"
                 if formatting_warning:
                     sandbox_output_combined = (
                         f"{formatting_warning}\n\n{sandbox_output_combined}"

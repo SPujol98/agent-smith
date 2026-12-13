@@ -1,4 +1,0 @@
-[Docker] Starting a container agent_smith_sympy__sympy-14711_6e571a with an Image swebench/sweb.eval.x86_64.sympy_1776_sympy-14711:latest...
-[Docker] Container agent_smith_sympy__sympy-14711_6e571a started successfully.
-[Docker] Cleaning and Deleting a Container agent_smith_sympy__sympy-14711_6e571a
-[Docker] Container agent_smith_sympy__sympy-14711_6e571a successfully deleted.

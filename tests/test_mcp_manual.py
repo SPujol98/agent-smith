@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from mcp.server.mcpserver import MCPServer
+from mcp.server.fastmcp import FastMCP
 
 from agent_smith.sandbox.mcp_client import MCPClient
 from agent_smith.sandbox.mcp_manual import _schema_type
@@ -13,8 +13,8 @@ from agent_smith.sandbox.mcp_manual import _schema_type
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
-def _unknown_server() -> MCPServer:
-    server = MCPServer("manual-test-server")
+def _unknown_server() -> FastMCP:
+    server = FastMCP("manual-test-server")
 
     @server.tool()
     def search(
@@ -50,11 +50,10 @@ def _unknown_server() -> MCPServer:
 
 
 def test_manual_lists_tool_signatures_from_schemas() -> None:
-    # Act
+
     with MCPClient(_unknown_server()) as client:
         manual = client.manual()
 
-    # Assert
     assert (
         "- search(pattern: str, paths: list[str], limit: int = 10, "
         "exact: bool | None = None) -> list[str]: Search for a pattern."
@@ -65,43 +64,38 @@ def test_manual_lists_tool_signatures_from_schemas() -> None:
 
 
 def test_manual_lists_resources_and_prompts() -> None:
-    # Act
+
     with MCPClient(_unknown_server()) as client:
         manual = client.manual()
 
-    # Assert
     assert "- docs://guide: How to use the tools." in manual
     assert "- review(code, focus): Review some code." in manual
 
 
 def test_manual_omits_empty_sections() -> None:
-    # Arrange
-    server = MCPServer("tools-only")
+
+    server = FastMCP("tools-only")
 
     @server.tool()
     def ping() -> str:
         """Answer pong."""
         return "pong"
 
-    # Act
     with MCPClient(server) as client:
         manual = client.manual()
 
-    # Assert
     assert manual == (
         "Tools (call them as Python functions):\n- ping() -> str: Answer pong."
     )
 
 
 def test_manual_of_mbpp_server() -> None:
-    # Arrange
+
     command = f"{sys.executable} {PROJECT_ROOT / 'mcp_tools_mbpp.py'}"
 
-    # Act
     with MCPClient.from_stdio(command) as client:
         manual = client.manual()
 
-    # Assert
     assert manual.startswith(
         "Tools (call them as Python functions):\n"
         "- run_tests(code: str, test_list: list[str], "

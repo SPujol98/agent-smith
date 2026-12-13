@@ -5,6 +5,7 @@ from pathlib import Path
 
 from agent_smith.config import SandboxConfig
 from agent_smith.sandbox.mcp_client import MCPConnectionError
+from agent_smith.sandbox.result import ExecutionResult
 from agent_smith.sandbox.runner import SandboxRunner
 
 DEFAULT_TEMPLATE = Path("sandbox_template.json")
@@ -39,6 +40,16 @@ def read_snippet(read: Callable[[str], str] = input) -> str:
     return "\n".join(lines)
 
 
+def print_result(result: ExecutionResult) -> None:
+    """Print the output, the error and the final answer of one run."""
+    print(result.stdout, end="")
+    print(result.stderr, end="", file=sys.stderr)
+    if result.error:
+        print(result.error.rstrip(), file=sys.stderr)
+    if result.is_finished:
+        print(f"Final answer: {result.final_answer_value}")
+
+
 def repl(runner: SandboxRunner, read: Callable[[str], str] = input) -> None:
     """Read, run and print snippets until exit, quit or Ctrl+D.
 
@@ -62,12 +73,21 @@ def repl(runner: SandboxRunner, read: Callable[[str], str] = input) -> None:
         except KeyboardInterrupt:
             print("\nKeyboardInterrupt")
             continue
-        print(result.stdout, end="")
-        print(result.stderr, end="", file=sys.stderr)
-        if result.error:
-            print(result.error.rstrip(), file=sys.stderr)
-        if result.is_finished:
-            print(f"Final answer: {result.final_answer_value}")
+        print_result(result)
+
+
+def run_script(runner: SandboxRunner, code: str) -> int:
+    """Run `code` once and print the result. Returns an exit status:
+    0 on success (or empty input), 1 if the code failed, 130 on Ctrl+C."""
+    if not code.strip():
+        return 0
+    try:
+        result = runner.run(code)
+    except KeyboardInterrupt:
+        print("\nKeyboardInterrupt", file=sys.stderr)
+        return 130
+    print_result(result)
+    return 1 if result.error else 0
 
 
 def load_configuration(path: Path | None = None) -> SandboxConfig:
@@ -84,16 +104,23 @@ def load_configuration(path: Path | None = None) -> SandboxConfig:
 def main(argv: Sequence[str] | None = None) -> None:
     args = parse_args(argv)
     config = load_configuration(args.config)
+    interactive = sys.stdin.isatty()
+    status = 0
     try:
         with SandboxRunner(
             config=config, mcp_stdio=args.mcp_stdio, mcp_url=args.mcp_server
         ) as runner:
-            print("=== Agent Smith Sandbox ===")
-            print(runner.manual)
-            print("An empty line runs the code; exit or Ctrl+D leaves.")
-            repl(runner)
+            if interactive:
+                print("=== Agent Smith Sandbox ===")
+                print(runner.manual)
+                print("An empty line runs the code; exit or Ctrl+D leaves.")
+                repl(runner)
+            else:
+                status = run_script(runner, sys.stdin.read())
     except MCPConnectionError as e:
         sys.exit(f"Error: {e}")
+    if status:
+        sys.exit(status)
 
 
 if __name__ == "__main__":

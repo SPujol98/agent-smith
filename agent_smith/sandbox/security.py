@@ -124,19 +124,30 @@ class SecurityError(Exception):
     pass
 
 
+class ImportSecurityError(SecurityError, ImportError):
+    """An import that the sandbox's allowlist does not authorize."""
+
+
 class ImportSecurityValidator(ast.NodeVisitor):
     """AST visitor that validates imports against an allowlist."""
 
     RESTRICTED_CALLS = {"__import__", "eval", "exec", "compile"}
 
-    def __init__(self, authorized_imports: list[str]) -> None:
+    def __init__(
+        self, authorized_imports: list[str], check_imports: bool = True
+    ) -> None:
         super().__init__()
         self.authorized_imports = authorized_imports
+        self.check_imports = check_imports
 
     def _is_module_allowed(self, module_name: str) -> bool:
         return is_module_allowed(module_name, self.authorized_imports)
 
     def visit_Import(self, node: ast.Import) -> None:
+        # [FIX G2] Runtime mode: the guarded __import__ decides.
+        if not self.check_imports:
+            self.generic_visit(node)
+            return
         for alias in node.names:
             if not self._is_module_allowed(alias.name):
                 raise SecurityError(
@@ -146,6 +157,10 @@ class ImportSecurityValidator(ast.NodeVisitor):
         self.generic_visit(node)
 
     def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
+
+        if not self.check_imports:
+            self.generic_visit(node)
+            return
         if node.level > 0:
             raise SecurityError("Relative imports not allowed")
         if node.level == 0:
@@ -155,8 +170,10 @@ class ImportSecurityValidator(ast.NodeVisitor):
 
     def visit_Call(self, node: ast.Call) -> None:
         """Intercept dangerous direct calls to restricted functions."""
+
         if (
-            isinstance(node.func, ast.Name)
+            self.check_imports
+            and isinstance(node.func, ast.Name)
             and node.func.id in self.RESTRICTED_CALLS
         ):
             raise SecurityError(
@@ -233,6 +250,20 @@ def _restricted_module(
     return safe
 
 
+_DISABLED_BUILTINS: tuple[str, ...] = ("eval", "exec", "compile")
+
+
+def _disabled_builtin(name: str) -> Any:
+    """A stand-in for a dangerous builtin that always raises SecurityError."""
+
+    def disabled(*args: Any, **kwargs: Any) -> Any:
+        raise SecurityError(f"'{name}()' is disabled in the sandbox")
+
+    disabled.__name__ = name
+    disabled.__qualname__ = name
+    return disabled
+
+
 class BuiltinsGuard:
     """Constructs the sandbox builtins dictionary (allowlist approach)."""
 
@@ -254,10 +285,13 @@ class BuiltinsGuard:
     ) -> Any:
         """Intercept runtime __import__ calls and validate against
         authorized imports."""
+
         if level > 0:
-            raise SecurityError("Relative imports not allowed")
+            raise ImportSecurityError("Relative imports not allowed")
         if not is_module_allowed(name, self.authorized_imports):
-            raise SecurityError(f"Import of module '{name}' is forbidden")
+            raise ImportSecurityError(
+                f"Import of module '{name}' is forbidden"
+            )
         module = _real_import(name, globals, locals, fromlist, level)
         return _restricted_module(module, self.authorized_imports)
 
@@ -276,6 +310,9 @@ class BuiltinsGuard:
                 safe_builtins[name] = obj
         safe_builtins["open"] = self.fs_guard.open
         safe_builtins["__import__"] = self._safe_import
+
+        for name in _DISABLED_BUILTINS:
+            safe_builtins[name] = _disabled_builtin(name)
         return safe_builtins
 
 
@@ -309,10 +346,20 @@ class NetworkGuard:
             self._real_socket = None
 
 
-def validate_code_security(code: str, authorized_imports: list[str]) -> None:
-    """Validate python code string against import security policies."""
+def validate_code_security(
+    code: str, authorized_imports: list[str], check_imports: bool = True
+) -> None:
+    """Validate python code string against import security policies.
+
+    [FIX G2] With check_imports=False only the dunder and frame-attribute
+    checks run; imports and eval/exec/compile/__import__ calls are left to
+    the runtime guards. The default (True) keeps the full static check for
+    any other caller.
+    """
     tree = ast.parse(code)
-    validator = ImportSecurityValidator(authorized_imports=authorized_imports)
+    validator = ImportSecurityValidator(
+        authorized_imports=authorized_imports, check_imports=check_imports
+    )
     validator.visit(tree)
 
 

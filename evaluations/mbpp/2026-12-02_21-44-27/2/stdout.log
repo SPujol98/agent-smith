@@ -1,4 +1,0 @@
-[Warning] LLM error (Attempt 1/14): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
-[Token Rotation] Rotating to the next API key.
-[Warning] LLM error (Attempt 2/14): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
-[Token Rotation] Rotating to the next API key.

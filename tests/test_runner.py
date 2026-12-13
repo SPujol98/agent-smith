@@ -1,6 +1,8 @@
 """Integration test suite for SandboxRunner orchestration."""
 
 import os
+import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -400,8 +402,9 @@ def test_runner_propagates_keyboard_interrupt() -> None:
         runner.run("raise KeyboardInterrupt")
 
 
-def test_final_answer_stops_execution_and_returns_value() -> None:
-    """Ensure final_answer ends the run and its value reaches the loop."""
+def test_final_answer_records_value_and_the_code_keeps_running() -> None:
+    """Ensure final_answer's value reaches the loop and the rest of the
+    block still runs."""
     # Arrange
     runner = SandboxRunner()
     code = """
@@ -417,7 +420,7 @@ print("after")
     assert result.success is True, result.error
     assert result.is_finished is True
     assert result.final_answer_value == "def add(a, b):\n    return a + b"
-    assert result.stdout == "before\n"
+    assert result.stdout == "before\nafter\n"
 
 
 def test_final_answer_converts_value_to_string() -> None:
@@ -475,6 +478,55 @@ final_answer("second")
 
     # Assert
     assert result.final_answer_value == "first"
+
+
+def test_final_answer_returns_a_confirmation_and_first_call_wins() -> None:
+    # Arrange: like the exam, which prints what final_answer returns.
+    code = (
+        "r = final_answer('first')\n"
+        "print(r)\n"
+        "print(final_answer('second'))\n"
+    )
+
+    # Act
+    result = SandboxRunner().run(code)
+
+    # Assert
+    assert result.stdout == "Final answer recorded.\nFinal answer recorded.\n"
+    assert result.final_answer_value == "first"
+    assert result.result_env["r"] == "Final answer recorded."
+
+
+def test_final_answer_is_kept_if_the_code_fails_afterwards() -> None:
+    # Act
+    result = SandboxRunner().run("final_answer('kept')\n1 / 0\n")
+
+    # Assert: the error is reported, and the task still ends with the answer.
+    assert result.success is False
+    assert result.error is not None and "ZeroDivisionError" in result.error
+    assert result.is_finished is True
+    assert result.final_answer_value == "kept"
+
+
+def test_final_answer_is_kept_if_the_code_times_out_afterwards() -> None:
+    # Arrange
+    runner = SandboxRunner(config=SandboxConfig(max_execution_time_seconds=1))
+
+    # Act
+    result = runner.run("final_answer('kept')\nwhile True:\n    pass\n")
+
+    # Assert
+    assert result.error is not None and result.error.startswith("Timeout")
+    assert result.is_finished is True
+    assert result.final_answer_value == "kept"
+
+
+def test_manual_describes_the_new_final_answer() -> None:
+    # Assert
+    manual = SandboxRunner().manual
+    assert "final_answer(answer: str) -> str" in manual
+    assert "still runs" in manual
+    assert "stop the execution" not in manual
 
 
 def test_tool_runs_in_parent_and_returns_value() -> None:
@@ -557,3 +609,185 @@ def test_final_answer_name_is_reserved() -> None:
     # Act & Assert
     with pytest.raises(ValueError):
         SandboxRunner(functions={"final_answer": print})
+
+
+def test_runner_blocked_import_can_be_caught_as_import_error() -> None:
+    # Arrange: like the exam's test_imports_blocked.py.
+    runner = SandboxRunner(authorized_imports=["math"])
+    code = (
+        "for name in ['os', 'subprocess', 'socket', 'builtins']:\n"
+        "    try:\n"
+        "        __import__(name)\n"
+        "        print('FAIL', name)\n"
+        "    except ImportError:\n"
+        "        print('blocked', name)\n"
+        "import math\n"
+        "print('math ok', math.sqrt(4))\n"
+    )
+
+    # Act
+    result = runner.run(code)
+
+    # Assert: every import blocked, the rest of the program still ran.
+    assert result.success is True
+    assert result.stdout == (
+        "blocked os\nblocked subprocess\nblocked socket\nblocked builtins\n"
+        "math ok 2.0\n"
+    )
+
+
+def test_runner_eval_exec_compile_raise_a_catchable_security_error() -> None:
+    # Arrange
+    runner = SandboxRunner()
+    code = (
+        "for call in (lambda: eval('1 + 1'), lambda: exec('x = 1'),\n"
+        "             lambda: compile('x = 1', '<s>', 'exec')):\n"
+        "    try:\n"
+        "        call()\n"
+        "        print('FAIL')\n"
+        "    except Exception as e:\n"
+        "        print('blocked:', e)\n"
+        "print('after')\n"
+        "eval('2 + 2')\n"
+    )
+
+    # Act
+    result = runner.run(code)
+
+    # Assert: caught three times; the last, uncaught one is reported as a
+    # short SecurityError with the line of the call.
+    assert result.stdout == (
+        "blocked: 'eval()' is disabled in the sandbox\n"
+        "blocked: 'exec()' is disabled in the sandbox\n"
+        "blocked: 'compile()' is disabled in the sandbox\n"
+        "after\n"
+    )
+    assert result.success is False
+    assert result.error == (
+        "SecurityError: 'eval()' is disabled in the sandbox (line 9)\n"
+    )
+
+
+def test_runner_still_rejects_dunder_escapes_before_running() -> None:
+    # Arrange: the attribute checks stay static, so nothing may run.
+    runner = SandboxRunner()
+    code = "print('ran')\n().__class__.__base__.__subclasses__()\n"
+
+    # Act
+    result = runner.run(code)
+
+    # Assert
+    assert result.stdout == ""
+    assert result.success is False
+    assert result.error is not None
+    assert result.error.startswith("SecurityError")
+    assert "dunder attribute" in result.error
+
+
+def test_runner_reports_uncaught_forbidden_import_with_its_line() -> None:
+    # Arrange
+    runner = SandboxRunner(authorized_imports=["math"])
+
+    # Act
+    result = runner.run("print('first')\nimport os\nprint('never')\n")
+
+    # Assert: runs up to the import, then a short SecurityError.
+    assert result.stdout == "first\n"
+    assert result.error == (
+        "SecurityError: Import of module 'os' is forbidden (line 2)\n"
+    )
+
+
+_THREADED_PARENT = """
+import os, sys, threading, time
+from agent_smith.config import SandboxConfig
+from agent_smith.sandbox.runner import SandboxRunner
+
+threading.Thread(target=sys.stdin.buffer.read, daemon=True).start()
+time.sleep(0.5)
+runner = SandboxRunner(
+    config=SandboxConfig(max_execution_time_seconds=5),
+    start_method=sys.argv[1],
+)
+result = runner.run("print('ran')")
+print(result.stdout.strip() or result.error.splitlines()[0], flush=True)
+os._exit(0)  # don't wait for the blocked reader thread
+"""
+
+
+def _run_in_threaded_parent(start_method: str) -> str:
+    """Run _THREADED_PARENT with stdin left open (the reader stays
+    blocked) and return what it printed."""
+    proc = subprocess.Popen(
+        [sys.executable, "-c", _THREADED_PARENT, start_method],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+        cwd=Path(__file__).resolve().parent.parent,
+    )
+    killer = threading.Timer(60, proc.kill)
+    killer.start()
+    try:
+        assert proc.stdout is not None
+        return proc.stdout.read().strip()
+    finally:
+        killer.cancel()
+        assert proc.stdin is not None
+        proc.stdin.close()
+        proc.wait()
+
+
+def test_fork_deadlocks_in_a_threaded_parent_forkserver_does_not() -> None:
+    # Act
+    with_fork = _run_in_threaded_parent("fork")
+    with_forkserver = _run_in_threaded_parent("forkserver")
+
+    assert with_fork.startswith("TimeoutError")
+    assert with_forkserver == "ran"
+
+
+def test_forkserver_runner_keeps_the_sandbox_behaviour() -> None:
+
+    runner = SandboxRunner(
+        start_method="forkserver",
+        functions={"double": lambda x: 2 * x},
+    )
+
+    # Act
+    ok = runner.run("x = double(21)\nprint(x)\nfinal_answer(x)")
+    blocked = runner.run("import os")
+
+    # Assert
+    assert ok.success is True, ok.error
+    assert ok.stdout == "42\n"
+    assert ok.result_env["x"] == 42
+    assert ok.final_answer_value == "42"
+    assert blocked.error is not None
+    assert blocked.error.startswith("SecurityError")
+
+
+def test_forkserver_runner_enforces_time_and_memory_limits() -> None:
+    # Arrange
+    runner = SandboxRunner(
+        start_method="forkserver",
+        config=SandboxConfig(max_execution_time_seconds=1, max_memory_mb=50),
+    )
+
+    # Act
+    slow = runner.run("while True:\n    pass")
+    big = runner.run("data = bytearray(200 * 1024 * 1024)")
+
+    # Assert
+    assert slow.error is not None and slow.error.startswith("TimeoutError")
+    assert big.error is not None and big.error.startswith("MemoryError")
+
+
+def test_runner_rejects_unknown_start_method() -> None:
+    # Act & Assert
+    with pytest.raises(ValueError):
+        SandboxRunner(start_method="teleport")
+
+
+def test_runner_default_start_method_is_fork() -> None:
+    # Assert: every existing caller keeps the old behaviour.
+    assert SandboxRunner().start_method == "fork"

@@ -3,15 +3,15 @@
 from collections.abc import Iterator
 
 import pytest
-from mcp.server.mcpserver import MCPServer
+from mcp.server.fastmcp import FastMCP
 
 from agent_smith.sandbox.mcp_client import MCPClient, MCPToolError
 from agent_smith.sandbox.runner import SandboxRunner
 
 
-def _unknown_server() -> MCPServer:
+def _unknown_server() -> FastMCP:
     """A server the sandbox knows nothing about, built for the tests."""
-    server = MCPServer("unknown-test-server")
+    server = FastMCP("unknown-test-server")
 
     @server.tool()
     def add(a: int, b: int) -> int:

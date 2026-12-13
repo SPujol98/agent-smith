@@ -1,15 +1,17 @@
 # agent_smith/orchestrator/extraction.py
 # A universal method for extracting code blocks from LLM response
+import ast
 import json
 import re
+from typing import Any
 
 
-def _format_call(func_name: str, args: dict) -> str:
+def _format_call(func_name: str, args: dict[str, Any]) -> str:
     args_str = ", ".join(f"{k}={v!r}" for k, v in args.items())
     return f"result = {func_name}({args_str})\nprint(result)"
 
 
-def _parse_xml_parameters(content: str) -> dict:
+def _parse_xml_parameters(content: str) -> dict[str, Any]:
     """Parse <parameter=key>value</parameter> or name=\"key\" variants."""
     params = re.findall(
         r"<parameter(?:=|\s+name=)[\"']?([a-zA-Z0-9_]+)[\"']?\s*>"
@@ -20,31 +22,40 @@ def _parse_xml_parameters(content: str) -> dict:
     return {name: value.strip() for name, value in params}
 
 
+def _add_missing_print(code: str) -> str:
+    """Print the result of a lone tool call, so its Observation isn't empty.
+    """
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:
+        return code
+    if len(tree.body) != 1:
+        return code
+    stmt = tree.body[0]
+    call = stmt.value if isinstance(stmt, (ast.Expr, ast.Assign)) else None
+    if not (isinstance(call, ast.Call) and isinstance(call.func, ast.Name)):
+        return code
+    if call.func.id in ("print", "final_answer"):
+        return code
+    if isinstance(stmt, ast.Expr):
+        return f"result = {code}\nprint(result)"
+    if (
+        isinstance(stmt, ast.Assign)
+        and len(stmt.targets) == 1
+        and isinstance(stmt.targets[0], ast.Name)
+    ):
+        return f"{code}\nprint({stmt.targets[0].id})"
+    return code
+
+
 def extract_code(llm_output: str) -> str:
     """A universal method for extracting code blocks from LLM response."""
     python_pattern = r"```(?:python)?\s*(.*?)\s*```"
     match = re.search(python_pattern, llm_output, re.DOTALL)
     if match:
         code = match.group(1).strip()
-        # Bare tool calls without an outer print() produce empty Observations.
-        # Ignore print( inside string literals (e.g. python -c "...").
-        if (
-            "final_answer(" not in code
-            and not code.startswith("print(")
-            and re.fullmatch(
-                r"(?:[a-zA-Z_]\w*\s*=\s*)?[a-zA-Z_]\w*\([\s\S]*\)",
-                code,
-            )
-        ):
-            lhs = code.split("(", 1)[0]
-            if "=" in lhs:
-                var = lhs.split("=", 1)[0].strip()
-                return f"{code}\nprint({var})"
-            return f"result = {code}\nprint(result)"
-        return code
+        return _add_missing_print(code)
 
-    # Hermes JSON: <tool_call>{"name": ..., "arguments": {...}}</tool_call>
-    # Closing tag may be absent when used as a stop sequence.
     tc_match = re.search(
         r"<tool_call>\s*(.*?)\s*</tool_call>", llm_output, re.DOTALL
     )
@@ -64,7 +75,6 @@ def extract_code(llm_output: str) -> str:
         except Exception:
             pass
 
-    # Qwen / XML-style: <function=name><parameter=k>v</parameter></function>
     func_match = re.search(
         r"<function=([a-zA-Z0-9_]+)>(.*?)</function>",
         llm_output,

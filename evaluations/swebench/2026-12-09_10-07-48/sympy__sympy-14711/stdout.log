@@ -1,6 +1,0 @@
-[Docker] Starting a container agent_smith_sympy__sympy-14711_f6f31f with an Image swebench/sweb.eval.x86_64.sympy_1776_sympy-14711:latest...
-[Docker] Container agent_smith_sympy__sympy-14711_f6f31f started successfully.
-[Warning] LLM error (Attempt 1/12): Error code: 429
-[Token Rotation] Rotating to the next API key.
-[Docker] Cleaning and Deleting a Container agent_smith_sympy__sympy-14711_f6f31f
-[Docker] Container agent_smith_sympy__sympy-14711_f6f31f successfully deleted.

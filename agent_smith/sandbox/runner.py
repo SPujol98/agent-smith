@@ -8,6 +8,11 @@ import traceback
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import redirect_stderr, redirect_stdout
 from multiprocessing.connection import Connection
+from multiprocessing.context import (
+    ForkContext,
+    ForkServerContext,
+    SpawnContext,
+)
 from pathlib import Path
 from types import TracebackType
 from typing import Any, TextIO, cast
@@ -23,13 +28,15 @@ from agent_smith.sandbox.security import (
     validate_code_security,
 )
 
-_MP_CONTEXT = multiprocessing.get_context("fork")
+_DEFAULT_START_METHOD = "fork"
 _MB = 1024 * 1024
 _FINAL_ANSWER_MANUAL = (
     "Always available:\n"
-    "- final_answer(answer: str) -> None: Give the final answer and stop "
-    "the execution."
+    "- final_answer(answer: str) -> str: Record the final answer (only the "
+    "first call counts). The rest of the code still runs; the task ends "
+    "after this step."
 )
+_FINAL_ANSWER_RECORDED = "Final answer recorded."
 
 
 class _PipeWriter(io.TextIOBase):
@@ -47,14 +54,6 @@ class _PipeWriter(io.TextIOBase):
         if text:
             self._conn.send((self._channel, text))
         return len(text)
-
-
-class _FinalAnswer(BaseException):
-    """Raised by final_answer() to stop the execution.
-
-    Inherits from BaseException so `except Exception` in the user's code
-    cannot swallow it.
-    """
 
 
 def _picklable_items(execution_env: dict[str, Any]) -> dict[str, Any]:
@@ -114,6 +113,15 @@ def _make_proxy(conn: Connection, name: str) -> Callable[..., Any]:
     return proxy
 
 
+def _security_error_message(exc: SecurityError) -> str:
+    line = None
+    for frame in traceback.extract_tb(exc.__traceback__):
+        if frame.filename == "<string>":  # the executed code
+            line = frame.lineno
+    where = f" (line {line})" if line is not None else ""
+    return f"SecurityError: {exc}{where}\n"
+
+
 def _transferable_exception(exc: BaseException) -> BaseException:
     """Return exc if it can be sent through the pipe, or an equivalent."""
     try:
@@ -133,7 +141,14 @@ class SandboxRunner:
         mcp_stdio: str | None = None,
         mcp_url: str | None = None,
         mcp_env: dict[str, str] | None = None,
+        start_method: str = _DEFAULT_START_METHOD,
     ) -> None:
+
+        self.start_method = start_method
+        self._mp_context = cast(
+            ForkContext | ForkServerContext | SpawnContext,
+            multiprocessing.get_context(start_method),
+        )
         self.config = config or SandboxConfig()
         self.allowed_directories = (
             allowed_directories
@@ -161,6 +176,13 @@ class SandboxRunner:
         self.builtins_guard = BuiltinsGuard(
             self.fs_guard, authorized_imports=self.authorized_imports
         )
+
+    def __getstate__(self) -> dict[str, Any]:
+        state = self.__dict__.copy()
+        state["functions"] = dict.fromkeys(self.functions)
+        state["_mcp"] = None
+        state["_mp_context"] = None
+        return state
 
     def __enter__(self) -> "SandboxRunner":
         """Connect to the MCP server (if any) and expose its functions."""
@@ -192,7 +214,9 @@ class SandboxRunner:
 
     def run(self, code: str) -> ExecutionResult:
         try:
-            validate_code_security(code, self.authorized_imports)
+            validate_code_security(
+                code, self.authorized_imports, check_imports=False
+            )
         except (SyntaxError, ValueError) as e:
             return ExecutionResult(
                 success=False,
@@ -210,8 +234,8 @@ class SandboxRunner:
                 error=f"SecurityError: {e}",
             )
 
-        parent_conn, child_conn = _MP_CONTEXT.Pipe()
-        process = _MP_CONTEXT.Process(
+        parent_conn, child_conn = self._mp_context.Pipe()
+        process = self._mp_context.Process(
             target=self._child_main, args=(child_conn, code), daemon=True
         )
         process.start()
@@ -220,6 +244,7 @@ class SandboxRunner:
         deadline = time.monotonic() + timeout if timeout > 0 else None
         stdout: list[str] = []
         stderr: list[str] = []
+        final_value: str | None = None
         try:
             while True:
                 remaining = (
@@ -237,6 +262,9 @@ class SandboxRunner:
                             "TimeoutError: Execution timed out after "
                             f"{timeout} seconds (output may be partial)"
                         ),
+
+                        is_finished=final_value is not None,
+                        final_answer_value=final_value,
                     )
                 try:
                     message = parent_conn.recv()
@@ -251,11 +279,17 @@ class SandboxRunner:
                             "SandboxError: execution process terminated "
                             f"unexpectedly (exit code {process.exitcode})"
                         ),
+                        is_finished=final_value is not None,
+                        final_answer_value=final_value,
                     )
                 if message[0] == "stdout":
                     stdout.append(message[1])
                 elif message[0] == "stderr":
                     stderr.append(message[1])
+                elif message[0] == "answer":
+
+                    if final_value is None:
+                        final_value = message[1]
                 elif message[0] == "raise":
                     raise message[1]
                 elif message[0] == "call":
@@ -264,7 +298,7 @@ class SandboxRunner:
                     if deadline is not None:
                         deadline += time.monotonic() - started
                 else:
-                    _, success, env, error, final_value = message
+                    _, success, env, error = message
                     return ExecutionResult(
                         success=success,
                         stdout="".join(stdout),
@@ -293,11 +327,14 @@ class SandboxRunner:
 
     def _child_main(self, conn: Connection, code: str) -> None:
         _apply_memory_limit(self.config.max_memory_mb)
-        answers: list[str] = []
+        answered = False
 
-        def final_answer(answer: Any) -> None:
-            answers.append(str(answer))
-            raise _FinalAnswer
+        def final_answer(answer: Any) -> str:
+            nonlocal answered
+            if not answered:
+                answered = True
+                conn.send(("answer", str(answer)))
+            return _FINAL_ANSWER_RECORDED
 
         execution_env: dict[str, Any] = {
             "__builtins__": self.builtins_guard.build_builtins(),
@@ -315,13 +352,6 @@ class SandboxRunner:
                 message: tuple[Any, ...]
                 try:
                     exec(code, execution_env)
-                except _FinalAnswer:
-                    message = (
-                        "done",
-                        True,
-                        _picklable_items(execution_env),
-                        None,
-                    )
                 except (KeyboardInterrupt, SystemExit) as e:
                     message = ("raise", e)
                 except MemoryError:
@@ -331,6 +361,14 @@ class SandboxRunner:
                         {},
                         "MemoryError: memory limit"
                         f" of {self.config.max_memory_mb} MB exceeded",
+                    )
+                except SecurityError as e:
+
+                    message = (
+                        "done",
+                        False,
+                        _picklable_items(execution_env),
+                        _security_error_message(e),
                     )
                 except Exception:
                     message = (
@@ -346,8 +384,6 @@ class SandboxRunner:
                         _picklable_items(execution_env),
                         None,
                     )
-            if message[0] == "done":
-                message += (answers[0] if answers else None,)
             conn.send(message)
         finally:
             conn.close()

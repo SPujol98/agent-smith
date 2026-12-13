@@ -5,7 +5,11 @@ from pathlib import Path
 import pytest
 
 from mcp_tools_swebench import (
+    _host_path,
+    edit_file,
+    find_references,
     get_patch,
+    list_files,
     read_file,
     run_command,
     search_code,
@@ -70,3 +74,34 @@ def test_get_patch_diffs_the_testbed_repository(testbed: Path) -> None:
     # Assert
     assert "-x = 1" in patch
     assert "+x = 2" in patch
+
+
+def test_container_paths_map_to_testbed_path(testbed: Path) -> None:
+    """The exam calls the tools with /testbed/... and a local TESTBED_PATH."""
+    # Act
+    listed = list_files("/testbed/src", "*.py")
+    read = read_file("/testbed/src/app.py", 1, 1)
+    edited = edit_file("/testbed/src/app.py", "x = 1", "x = 3")
+    refs = find_references("x", filepath="/testbed/src/app.py", line=1)
+    pwd = run_command("pwd", workdir="/testbed/src")
+
+    # Assert
+    assert listed == "app.py"
+    assert read == "1: x = 1"
+    assert edited == "Successfully updated '/testbed/src/app.py'."
+    assert (testbed / "src" / "app.py").read_text() == "x = 3\n"
+    assert refs == f"{testbed}/src/app.py:1 x = 3"
+    assert f"STDOUT: {testbed / 'src'}\n" in pwd
+
+
+def test_container_path_mapping_keeps_the_access_checks(
+    testbed: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Act & Assert: /testbed/.. still escapes the repository -> denied.
+    escaped = read_file("/testbed/../elsewhere/a.py", 1, 1)
+    assert escaped.startswith("Error: Access denied")
+    assert _host_path("/testbed") == str(testbed)
+    assert _host_path("/testbed2/a.py") == "/testbed2/a.py"
+    assert _host_path("src/app.py") == "src/app.py"
+    monkeypatch.setenv("SWE_CONTAINER", "box")
+    assert _host_path("/testbed/src/app.py") == "/testbed/src/app.py"

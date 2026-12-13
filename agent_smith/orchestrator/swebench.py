@@ -3,11 +3,14 @@
 import os
 import signal
 import subprocess
+import time
 import uuid
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Union, Callable
 
 from agent_smith.orchestrator.base_orchestrator import BaseOrchestrator
+# [FIX S4] Cleanup for `kill -9`, see container_watchdog.py.
+from agent_smith.orchestrator.container_watchdog import start_watchdog
 from agent_smith.orchestrator.models import (
     SolutionOutput,
     StepMetrics,
@@ -16,6 +19,12 @@ from agent_smith.orchestrator.models import (
 from agent_smith.sandbox.runner import SandboxRunner
 
 SignalHandlerType = Optional[Union[Callable[[int, Any], None], int]]
+
+
+class AgentTerminated(BaseException):
+    def __init__(self, signum: int) -> None:
+        super().__init__(f"AgentTerminated: received signal {signum}")
+        self.signum = signum
 
 
 class SWEBenchOrchestrator(BaseOrchestrator):
@@ -88,7 +97,7 @@ class SWEBenchOrchestrator(BaseOrchestrator):
             api_keys=api_keys,
             max_input_tokens=300000,
             max_output_tokens=10000,
-            max_time_seconds=900.0,
+            max_time_seconds=840.0,
         )
 
     def _start_docker_container(
@@ -158,6 +167,25 @@ class SWEBenchOrchestrator(BaseOrchestrator):
         else:
             print(f"[Docker] Container {container_name} successfully deleted.")
 
+    def _collect_patch(self, container_name: str) -> str:
+        try:
+            result = subprocess.run(
+                [
+                    "docker", "exec", "-w", "/testbed", container_name,
+                    "git", "-c", "core.fileMode=false", "diff",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+        except (subprocess.TimeoutExpired, OSError) as e:
+            print(f"[Warning] Could not collect the patch: {e}")
+            return ""
+        if result.returncode != 0:
+            print(f"[Warning] Could not collect the patch: {result.stderr}")
+            return ""
+        return result.stdout
+
     def solve_task(self, task_input: SWEBenchTaskInput) -> SolutionOutput:
         """
         Manages the Docker lifecycle, sets up the initial prompt,
@@ -172,30 +200,40 @@ class SWEBenchOrchestrator(BaseOrchestrator):
         docker_image = getattr(task_input, "docker_image", "python:3.10-slim")
         base_system_prompt = self.system_prompt
         effective_system_prompt = base_system_prompt
-        container_started = False
+        container_requested = False
         prev_sigterm: SignalHandlerType = None
         prev_sigint: SignalHandlerType = None
+        terminated = False
+        owner_pid = os.getpid()
+        start_time = time.time()
 
         def _handle_terminate_signal(signum: int, _frame: Any) -> None:
+            nonlocal terminated
+
+            if os.getpid() != owner_pid:
+                os._exit(128 + signum)
+
+            if terminated:
+                return
+            terminated = True
             print(
-                f"[Signal] Received signal {signum}. "
-                f"Cleaning up container {container_name}..."
+                f"[Signal] Received signal {signum}. Saving the current "
+                f"patch and cleaning up container {container_name}..."
             )
-            if container_started:
-                self._cleanup_docker_container(container_name)
-            os._exit(128 + signum)
+            raise AgentTerminated(signum)
 
         try:
-            self._start_docker_container(docker_image, container_name)
-            container_started = True
-            self._install_eval_script(container_name, task_input.eval_script)
-
             prev_sigterm = signal.signal(
                 signal.SIGTERM, _handle_terminate_signal
             )
             prev_sigint = signal.signal(
                 signal.SIGINT, _handle_terminate_signal
             )
+
+            container_requested = True
+            self._start_docker_container(docker_image, container_name)
+            start_watchdog(container_name)
+            self._install_eval_script(container_name, task_input.eval_script)
 
             hints = (
                 task_input.hints_text
@@ -236,6 +274,31 @@ class SWEBenchOrchestrator(BaseOrchestrator):
                     step_metrics_class=StepMetrics,
                     solution_output_class=SolutionOutput,
                 )
+        except AgentTerminated as e:
+            patch = (
+                self._collect_patch(container_name)
+                if container_requested
+                else ""
+            )
+            print(
+                "[Signal] Collected a patch of "
+                f"{len(patch.splitlines())} lines before exiting."
+            )
+            return SolutionOutput(
+                task_id=str(task_input.instance_id),
+                benchmark=self.benchmark,
+                success=False,
+                solution=patch,
+                iterations=0,
+                total_requests=0,
+                total_input_tokens=0,
+                total_output_tokens=0,
+                total_time_seconds=time.time() - start_time,
+                steps=[],
+                system_prompt=effective_system_prompt,
+                error=str(e),
+                timestamp=datetime.now().isoformat(),
+            )
         except (SystemExit, KeyboardInterrupt):
             raise
         except Exception as e:
@@ -259,10 +322,14 @@ class SWEBenchOrchestrator(BaseOrchestrator):
                 ),
             )
         finally:
-            if prev_sigterm is not None:
-                signal.signal(signal.SIGTERM, prev_sigterm)
-            if prev_sigint is not None:
-                signal.signal(signal.SIGINT, prev_sigint)
+            if terminated:
+                signal.signal(signal.SIGTERM, signal.SIG_IGN)
+                signal.signal(signal.SIGINT, signal.SIG_IGN)
+            else:
+                if prev_sigterm is not None:
+                    signal.signal(signal.SIGTERM, prev_sigterm)
+                if prev_sigint is not None:
+                    signal.signal(signal.SIGINT, prev_sigint)
             self.system_prompt = base_system_prompt
-            if container_started:
+            if container_requested:
                 self._cleanup_docker_container(container_name)

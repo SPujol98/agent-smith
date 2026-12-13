@@ -37,7 +37,7 @@ def _schema_type(schema: dict[str, Any]) -> str:
 
 def _return_type(tool: Tool) -> str:
     """Type of the value a tool function returns (see _result_value)."""
-    schema = tool.output_schema
+    schema = tool.outputSchema
     if not schema:
         return "str"
     properties = schema.get("properties", {})
@@ -48,7 +48,7 @@ def _return_type(tool: Tool) -> str:
 
 def _signature(tool: Tool) -> str:
     """Python-like signature: name(a: int, b: str = 'x') -> str."""
-    schema = tool.input_schema
+    schema = tool.inputSchema
     required = set(schema.get("required", []))
     params = []
     for name, prop in schema.get("properties", {}).items():

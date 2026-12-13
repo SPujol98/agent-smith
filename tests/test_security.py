@@ -18,6 +18,7 @@ import pytest
 from agent_smith.sandbox.security import (
     BuiltinsGuard,
     FileSystemGuard,
+    ImportSecurityError,
     NetworkGuard,
     SecurityError,
     validate_code_security,
@@ -144,9 +145,12 @@ def test_builtins_guard_sanitizes_namespace() -> None:
         # Act
         safe_builtins = guard.build_builtins()
 
-        # Assert: Dangerous primitives are banned
-        assert "eval" not in safe_builtins
-        assert "exec" not in safe_builtins
+        # Assert: Dangerous primitives are banned.
+
+        for name in ("eval", "exec"):
+            assert safe_builtins[name] is not getattr(builtins, name)
+            with pytest.raises(SecurityError, match="disabled"):
+                safe_builtins[name]("1 + 1")
 
         # Assert: Essential safe utilities remain available
         assert "len" in safe_builtins
@@ -216,10 +220,13 @@ def test_builtins_guard_uses_strict_allowlist() -> None:
             "breakpoint",
             "input",
             "help",
-            "compile",
         ]
         for name in forbidden_primitives:
             assert name not in safe_builtins
+
+        assert safe_builtins["compile"] is not builtins.compile
+        with pytest.raises(SecurityError, match="disabled"):
+            safe_builtins["compile"]("x = 1", "<string>", "exec")
 
         # Assert: Safe utilities, runtime setup, and exceptions are present
         assert "len" in safe_builtins
@@ -321,3 +328,43 @@ def test_builtins_guard_includes_all_builtin_exceptions() -> None:
             assert name in safe_builtins
         assert "sorted" in safe_builtins
         assert safe_builtins["open"] is not builtins.open
+
+
+def test_validator_runtime_mode_leaves_imports_and_calls_to_runtime() -> None:
+    """[FIX G2] check_imports=False skips imports and eval/exec/compile/
+    __import__ calls, but still rejects dunder and frame attributes."""
+    # Arrange
+    runtime_checked = (
+        "import os\nfrom subprocess import run\nfrom . import x\n"
+        "eval('1')\nexec('x')\ncompile('x', 's', 'exec')\n__import__('os')\n"
+    )
+
+    # Act & Assert: accepted statically in runtime mode...
+    validate_code_security(runtime_checked, ["math"], check_imports=False)
+    # ...but still rejected by the default (full) static check.
+    with pytest.raises(SecurityError):
+        validate_code_security(runtime_checked, ["math"])
+    # Attribute escapes are rejected in both modes.
+    for escape in ("().__class__.__bases__", "g.gi_frame.f_back"):
+        with pytest.raises(SecurityError):
+            validate_code_security(escape, ["math"], check_imports=False)
+
+
+def test_safe_import_raises_an_import_security_error() -> None:
+    """[FIX G2] A blocked import is both a SecurityError and an ImportError,
+    so `except ImportError` in sandboxed code catches it."""
+    # Arrange
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        guard = BuiltinsGuard(
+            file_system_guard=FileSystemGuard([tmp_dir]),
+            authorized_imports=["math"],
+        )
+        safe_import = guard.build_builtins()["__import__"]
+
+        # Act
+        with pytest.raises(ImportSecurityError) as exc_info:
+            safe_import("os")
+
+        # Assert
+        assert isinstance(exc_info.value, SecurityError)
+        assert isinstance(exc_info.value, ImportError)

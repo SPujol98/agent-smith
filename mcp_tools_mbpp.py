@@ -4,12 +4,11 @@ from __future__ import annotations
 
 import json
 
-from mcp.server.mcpserver import MCPServer
+from mcp.server.fastmcp import FastMCP
 
 from agent_smith.sandbox.runner import SandboxRunner
 
-# MCP Server instance
-mcp = MCPServer("mbpp-tools")
+mcp = FastMCP("mbpp-tools")
 
 
 @mcp.tool()
@@ -22,7 +21,7 @@ def run_tests(
     imports_str = "\n".join(test_imports) if test_imports else ""
     tests_str = "\n".join(test_list)
     script = "\n\n".join([imports_str, code, tests_str])
-    result = SandboxRunner().run(script)
+    result = SandboxRunner(start_method="forkserver").run(script)
     output = result.stdout + result.stderr + (result.error or "")
     return json.dumps(
         {"success": result.success, "output": output or "All tests passed."})

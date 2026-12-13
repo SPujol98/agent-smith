@@ -2,11 +2,10 @@ import os
 import re
 import subprocess
 from pathlib import Path, PurePosixPath
-
-from mcp.server.mcpserver import MCPServer
+from mcp.server.fastmcp import FastMCP
 
 # MCP Server instance
-mcp = MCPServer("swebench-tools")
+mcp = FastMCP("swebench-tools")
 
 ALLOWED_DIRECTORIES: list[str] = ["/testbed", "/tmp/agent"]
 CONTAINER_WORKDIR = "/testbed"
@@ -25,6 +24,20 @@ def _workdir(cwd: str | None, in_container: bool) -> str | None:
     if root is None:
         return cwd
     return os.path.join(root, cwd) if cwd else root
+
+
+def _host_path(path: str) -> str:
+    """`path` with a leading /testbed replaced by TESTBED_PATH, when running
+    locally with TESTBED_PATH set; otherwise `path` unchanged."""
+    root = os.environ.get("TESTBED_PATH")
+    if not root or os.environ.get("SWE_CONTAINER"):
+        return path
+    if path == CONTAINER_WORKDIR:
+        return root
+    prefix = CONTAINER_WORKDIR + "/"  # not /testbed2, /testbed_old...
+    if path.startswith(prefix):
+        return os.path.join(root, path[len(prefix):])
+    return path
 
 
 def _exec(
@@ -162,10 +175,11 @@ def _command_output(proc: subprocess.CompletedProcess[str]) -> str:
 @mcp.tool()
 def read_file(filepath: str, start_line: int, end_line: int) -> str:
     """Read file content with line numbers in cat -n format."""
-    if err := _check_path(filepath):
+    host = _host_path(filepath)
+    if err := _check_path(host):
         return err
     try:
-        lines = _read_text(filepath).splitlines()
+        lines = _read_text(host).splitlines()
     except FileNotFoundError:
         return f"Error: File '{filepath}' not found."
     except (OSError, subprocess.TimeoutExpired) as e:
@@ -181,10 +195,11 @@ def read_file(filepath: str, start_line: int, end_line: int) -> str:
 @mcp.tool()
 def edit_file(filepath: str, old_str: str, new_str: str) -> str:
     """Replace an exact string in a file with a new string."""
-    if err := _check_path(filepath):
+    host = _host_path(filepath)
+    if err := _check_path(host):
         return err
     try:
-        content = _read_text(filepath)
+        content = _read_text(host)
     except FileNotFoundError:
         return f"Error: File '{filepath}' not found."
     except (OSError, subprocess.TimeoutExpired) as e:
@@ -194,7 +209,7 @@ def edit_file(filepath: str, old_str: str, new_str: str) -> str:
     new_content = content.replace(old_str, new_str, 1)
     try:
         proc = _exec(
-            ["sh", "-c", 'cat > "$1"', "sh", filepath],
+            ["sh", "-c", 'cat > "$1"', "sh", host],
             stdin=new_content,
             timeout=30,
         )
@@ -208,13 +223,14 @@ def edit_file(filepath: str, old_str: str, new_str: str) -> str:
 @mcp.tool()
 def list_files(directory: str, pattern: str) -> str:
     """List files in a directory matching a given pattern."""
-    if err := _check_path(directory):
+    host = _host_path(directory)
+    if err := _check_path(host):
         return err
     try:
         proc = _exec(
             [
                 "find",
-                directory,
+                host,
                 "-maxdepth",
                 "1",
                 "-type",
@@ -262,7 +278,8 @@ def search_function_or_class_definition_in_code(name: str) -> str:
 def find_references(name: str, filepath: str = "", line: int = 0) -> str:
     """Find all usages and references of a symbol across the workspace."""
     if filepath:
-        if err := _check_path(filepath):
+        # [FIX G5] see _host_path()
+        if err := _check_path(_host_path(filepath)):
             return err
     return _grep(
         ["-w", "-F", "-e", name],
@@ -274,9 +291,10 @@ def find_references(name: str, filepath: str = "", line: int = 0) -> str:
 @mcp.tool()
 def run_command(command: str, workdir: str = ".") -> str:
     """Execute a shell command in the specified working directory."""
+    if workdir != ".":
+        workdir = _host_path(workdir)
     if workdir != "." and (err := _check_path(workdir)):
         return err
-    # Prefer the SWE-bench conda env so `python` imports the repo packages.
     if os.environ.get("SWE_CONTAINER"):
         command = (
             "source /opt/miniconda3/bin/activate && "
