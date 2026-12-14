@@ -479,3 +479,77 @@ def test_skip_providers_never_goes_past_the_last_provider(
     manager.call_llm(MESSAGES, skip_providers=5)
 
     assert calls[0]["url"] == "http://c"
+
+
+class RunawayLLM(FakeLLM):
+    """First reply uses every token it is allowed (a runaway reply that
+    gets cut off); later replies use 10 tokens."""
+
+    def call_llm(
+        self,
+        messages: List[Dict[str, str]],
+        max_tokens: Optional[int] = None,
+        deadline: Optional[float] = None,
+        skip_providers: int = 0,
+    ) -> Dict[str, Any]:
+        reply = super().call_llm(messages, max_tokens, deadline,
+                                 skip_providers)
+        if len(self.calls) == 1:
+            # Providers stop a little under the cap (Gemini: 596 of 600).
+            reply["output_tokens"] = (max_tokens or 0) - 4
+            reply["truncated"] = True
+        return reply
+
+
+def test_mbpp_recovers_from_a_runaway_reply() -> None:
+    from agent_smith.orchestrator.mbpp import MBPPOrchestrator
+
+    llm = RunawayLLM(["```python\n# thinking...", FINAL_STEP])
+    orchestrator = MBPPOrchestrator(
+        model_name="fake-model",
+        providers_config=[{"url": "http://fake", "keys": ["k"]}],
+    )
+    orchestrator.llm_manager = llm  # type: ignore[assignment]
+    orchestrator.sandbox_runner = FakeSandbox()  # type: ignore[assignment]
+
+    result = _run(orchestrator)  # type: ignore[arg-type]
+
+    assert [c["max_tokens"] for c in llm.calls] == [600, 600]
+    assert result.success
+    assert result.total_output_tokens == 606
+    assert BaseOrchestrator.TRUNCATED_REPLY_NOTE in (
+        result.steps[0].sandbox_output
+    )
+
+
+def test_replies_within_the_cap_get_no_truncation_note() -> None:
+    llm = FakeLLM([PRINT_STEP, FINAL_STEP])
+    orchestrator = _make_orchestrator(llm, FakeSandbox())
+
+    result = _run(orchestrator)
+
+    assert [c["max_tokens"] for c in llm.calls] == [2048, 2048]
+    assert "cut off" not in result.steps[0].sandbox_output
+
+
+def test_call_llm_reports_a_reply_cut_off_by_max_tokens(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager, calls, clock = _make_manager(monkeypatch, {})
+    cut = SimpleNamespace(
+        choices=[SimpleNamespace(
+            message=SimpleNamespace(content="# long"),
+            finish_reason="length",
+        )],
+        usage=SimpleNamespace(prompt_tokens=10, completion_tokens=596),
+    )
+    replies = iter([cut, OK_RESPONSE])
+    client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(
+        create=lambda **kwargs: next(replies)
+    )))
+    monkeypatch.setattr(
+        manager, "_get_active_client", lambda timeout=None: client
+    )
+
+    assert manager.call_llm(MESSAGES, max_tokens=600)["truncated"] is True
+    assert manager.call_llm(MESSAGES, max_tokens=600)["truncated"] is False

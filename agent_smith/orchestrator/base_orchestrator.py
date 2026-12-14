@@ -32,6 +32,11 @@ class BaseOrchestrator(ABC):
         "results, or call final_answer(...) when you are done."
     )
 
+    TRUNCATED_REPLY_NOTE = (
+        "[Note] Your reply was cut off at the token limit. Reply with the "
+        "code block only: no comments and no reasoning."
+    )
+
     INTERPRETED_FORMAT_NOTE = (
         "[Note] No ```python``` block was found. Your answer was "
         "interpreted as a tool call and run as the code shown below. "
@@ -50,6 +55,7 @@ class BaseOrchestrator(ABC):
         max_input_tokens: int = 100000,
         max_output_tokens: int = 10000,
         max_time_seconds: float = 300.0,
+        max_tokens_per_call: Optional[int] = None,
     ):
         self.model_name = model_name
         self.system_prompt = system_prompt
@@ -58,6 +64,10 @@ class BaseOrchestrator(ABC):
         self.max_input_tokens = max_input_tokens
         self.max_output_tokens = max_output_tokens
         self.max_time_seconds = max_time_seconds
+        # A lower cap keeps one runaway reply from using the whole budget.
+        self.max_tokens_per_call = (
+            max_tokens_per_call or self.MAX_TOKENS_PER_CALL
+        )
 
         self.llm_manager = LLMProviderManager(
             model_name=model_name,
@@ -150,7 +160,7 @@ class BaseOrchestrator(ABC):
                         "TokenBudgetExceeded: Output tokens limit exceeded."
                     )
                     break
-                max_tokens = min(remaining_output, self.MAX_TOKENS_PER_CALL)
+                max_tokens = min(remaining_output, self.max_tokens_per_call)
 
                 llm_response = self.llm_manager.call_llm(
                     messages, **self._llm_call_kwargs(max_tokens, deadline)
@@ -186,7 +196,7 @@ class BaseOrchestrator(ABC):
                     empty_retries += 1
                     max_tokens = min(
                         self.max_output_tokens - total_output_tokens,
-                        self.MAX_TOKENS_PER_CALL,
+                        self.max_tokens_per_call,
                     )
                     llm_response = self.llm_manager.call_llm(
                         messages,
@@ -247,6 +257,13 @@ class BaseOrchestrator(ABC):
                     and not execution_result.error
                 ):
                     sandbox_output_combined += f"\n{self.EMPTY_OUTPUT_NOTE}"
+                if (
+                    llm_response.get("truncated")
+                    or llm_response.get("output_tokens", 0) >= max_tokens
+                ):
+                    sandbox_output_combined += (
+                        f"\n{self.TRUNCATED_REPLY_NOTE}"
+                    )
                 if formatting_warning:
                     sandbox_output_combined = (
                         f"{formatting_warning}\n\n{sandbox_output_combined}"
