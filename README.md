@@ -264,12 +264,19 @@ Final code, official exam scripts, default configuration (no `--model-name`):
 | `exam_swebench.sh` | **3/3** (`sympy__sympy-18189`, `sympy__sympy-13480`, `django__django-11066`); no container left behind | 2/3 |
 | `exam_sandbox.sh` | **14/14** | 14/14 |
 
-Key findings from the report (6 free models, 3 providers, 3 SWE-bench tasks, 18 runs graded with the moulinette):
+The report has two parts: the final benchmark (Part A) and an earlier benchmark with the agent ablation it led to (Part B). Together they cover **8 models** that served steps (10 requested), **3 providers**, the same **3 SWE-bench tasks**, **3 intermediary metrics** and **4 ablations**.
 
-- **Best SWE-bench model:** `qwen/qwen3.8-27b` on Groq, the only one to resolve 3/3, with the fewest input tokens and the shortest wall-clock time.
-- **Runner-up:** `gemini-3.5-flash-lite` on Gemini, 2/3 on its own model and the fastest per step.
-- **Why Gemini is first in the shipped order:** the evaluation passes no model name, so the first provider also serves MBPP, and Qwen's reasoning used up MBPP's 1,500-token output budget (§7.1 of the report).
-- **Ablation:** without cross-provider fallback, Qwen resolves 2/3 instead of 3/3, because Groq's free tier caps input tokens per minute.
+Key findings:
+
+- **Best SWE-bench model:** `qwen/qwen3.8-27b` on Groq: the only 3/3 in Part A and 8/8 on the trajectories it dominated in Part B, with the fewest input tokens.
+- **Runner-up:** `gemini-3.5-flash-lite` on Gemini: 2/3 on its own model and the fastest per step.
+- **Why Gemini is first in the shipped order:** the evaluation passes no model name, so the first provider also serves MBPP, and Qwen's reasoning used up MBPP's 1,500-token output budget (MBPP 1/5 with Qwen first, 5/5 with Gemini first).
+- **Ablations:**
+  - Cross-provider fallback on vs off: Qwen 3/3 → 2/3.
+  - Agent fixes v0 → v4: limit violations 3/11 → 0/11 runs.
+  - Fallback order: decides the hardest task.
+  - Provider order: MBPP 1/5 vs 5/5.
+- **Submission discipline:** the intermediary metrics show models (Nemotron-Ultra) that find the fix early but never submit.
 - **Robustness:** all runs terminated cleanly and no container was left behind.
 
 The backing `solution.json` files are in [`results/`](results/).
