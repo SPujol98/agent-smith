@@ -1,0 +1,44 @@
+--- 1/3 dump ---
+Task 252 dumped to: <local>/agent_smith/results/v4_ablation/after/mbpp_seed3/mbpp_task.json
+Task saved to: <local>/agent_smith/results/v4_ablation/after/mbpp_seed3/mbpp_task.json
+
+--- 2/3 run your agent (timeout 120s) ---
+warning: `VIRTUAL_ENV=<local>/agent_smith/moulinette/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+[Warning] LLM error (Attempt 1/4): Error code: 503
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 1/4): Error code: 503
+[Provider Fallback] Switching index providers 0 to 0(model -> gemini-3.5-flash-lite)
+[Evaluation Logger] Logs successfully saved to: evaluations/mbpp/2026-12-09_14-32-32/252
+[Success] MBPP Task '252' processed correctly.
+Solution exported to: <local>/agent_smith/results/v4_ablation/after/mbpp_seed3/mbpp_solution.json
+Agent finished in 16.8s
+
+--- 3/3 validate ---
+
+============================================================
+VALIDATING SOLUTION
+============================================================
+Task ID: 252
+Benchmark: mbpp
+Success claimed: True
+
+============================================================
+STEP 1: CORRECTNESS VALIDATION
+============================================================
+Correctness: PASSED
+
+============================================================
+STEP 2: METRICS VALIDATION
+============================================================
+Iterations: 6 / 10 OK
+Input tokens: 5267 / 6000 OK
+Output tokens: 246 / 1500 OK
+Time: 14.3s / 120.0s OK
+Metrics: VALID
+
+============================================================
+FINAL RESULT
+============================================================
+Correctness: PASSED
+Metrics: VALID
+Overall: PASSED

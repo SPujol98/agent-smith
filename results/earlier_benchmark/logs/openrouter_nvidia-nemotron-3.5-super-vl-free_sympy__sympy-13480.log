@@ -1,0 +1,36 @@
+[Docker] Starting a container agent_smith_sympy__sympy-13480_9f0f31 with an Image swebench/sweb.eval.x86_64.sympy_1776_sympy-13480:latest...
+[Docker] Container agent_smith_sympy__sympy-13480_9f0f31 started successfully.
+[Warning] LLM error (Attempt 1/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 2/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Provider Fallback] Switching index providers 0 to 1(model -> qwen/qwen3.8-27b)
+[Provider Restore] Returning to primary provider 0 (model -> nvidia/nemotron-3.5-super-vl:free)
+[Warning] LLM error (Attempt 1/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 2/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Provider Fallback] Switching index providers 0 to 1(model -> qwen/qwen3.8-27b)
+[Provider Restore] Returning to primary provider 0 (model -> nvidia/nemotron-3.5-super-vl:free)
+[Warning] LLM error (Attempt 1/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 2/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Provider Fallback] Switching index providers 0 to 1(model -> qwen/qwen3.8-27b)
+[Provider Restore] Returning to primary provider 0 (model -> nvidia/nemotron-3.5-super-vl:free)
+[Warning] LLM error (Attempt 1/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 2/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Provider Fallback] Switching index providers 0 to 1(model -> qwen/qwen3.8-27b)
+[Provider Restore] Returning to primary provider 0 (model -> nvidia/nemotron-3.5-super-vl:free)
+[Warning] LLM error (Attempt 1/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 2/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Provider Fallback] Switching index providers 0 to 1(model -> qwen/qwen3.8-27b)
+[Provider Restore] Returning to primary provider 0 (model -> nvidia/nemotron-3.5-super-vl:free)
+[Warning] LLM error (Attempt 1/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Token Rotation] Rotating to the next API key.
+[Warning] LLM error (Attempt 2/12): Error code: 429 - Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+[Provider Fallback] Switching index providers 0 to 1(model -> qwen/qwen3.8-27b)
+[Docker] Cleaning and Deleting a Container agent_smith_sympy__sympy-13480_9f0f31
+[Docker] Container agent_smith_sympy__sympy-13480_9f0f31 successfully deleted.
+[Evaluation Logger] Logs successfully saved to: evaluations/swebench/2026-12-09_10-33-26/sympy__sympy-13480
+[Success] SWE-bench Assignment 'sympy__sympy-13480' processed correctly.
+Solution exported to: results/openrouter_nvidia-nemotron-3.5-super-vl-free_sympy__sympy-13480.json
