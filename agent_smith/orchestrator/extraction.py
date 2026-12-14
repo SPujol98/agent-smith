@@ -38,7 +38,11 @@ def _add_missing_print(code: str) -> str:
     if call.func.id in ("print", "final_answer"):
         return code
     if isinstance(stmt, ast.Expr):
-        return f"result = {code}\nprint(result)"
+        # Insert the assignment where the call starts, after any comments.
+        lines = code.split("\n")
+        row, col = stmt.lineno - 1, stmt.col_offset
+        lines[row] = f"{lines[row][:col]}result = {lines[row][col:]}"
+        return "\n".join(lines) + "\nprint(result)"
     if (
         isinstance(stmt, ast.Assign)
         and len(stmt.targets) == 1

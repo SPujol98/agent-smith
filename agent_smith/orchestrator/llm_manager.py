@@ -171,6 +171,30 @@ class LLMProviderManager:
             "(every key/provider failed fatally)."
         )
 
+    def _skip_to_fallback(self, count: int) -> None:
+        """Move `count` alive providers down the fallback order, never
+        past the last one. Used to retry an empty reply with another
+        model; the next call restores the preferred provider."""
+        for _ in range(count):
+            nxt = next(
+                (
+                    q for q in range(
+                        self._current_provider_index + 1, len(self.providers)
+                    )
+                    if self._first_alive_key(q) is not None
+                ),
+                None,
+            )
+            if nxt is None:
+                return
+            self._current_provider_index = nxt
+            self._current_key_index = cast(int, self._first_alive_key(nxt))
+            self.model_name = self._model_for_provider(nxt)
+            print(
+                "[Provider Fallback] Empty reply: retrying with provider "
+                f"{nxt} (model -> {self.model_name})"
+            )
+
     def _restore_preferred_provider(self) -> None:
         for p in range(len(self.providers)):
             k = self._first_alive_key(p)
@@ -197,11 +221,13 @@ class LLMProviderManager:
         messages: List[Dict[str, str]],
         max_tokens: Optional[int] = None,
         deadline: Optional[float] = None,
+        skip_providers: int = 0,
     ) -> Dict[str, Any]:
         max_attempts = sum(len(p.get("keys", [])) for p in self.providers) * 2
         if max_attempts == 0:
             raise RuntimeError("No API keys configured across any provider.")
         self._restore_preferred_provider()
+        self._skip_to_fallback(skip_providers)
         attempts = 0
         start_time = time.time()
         errors_history: List[str] = []

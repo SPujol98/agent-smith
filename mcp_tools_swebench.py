@@ -1,4 +1,5 @@
 import os
+import posixpath
 import re
 import subprocess
 from pathlib import Path, PurePosixPath
@@ -136,10 +137,26 @@ def _format_match(line: str) -> str:
     return f"{path}:{num} {text}"
 
 
+def _search_scope(file_pattern: str) -> tuple[str, str]:
+    """Split a file pattern into (where to search, file-name glob).
+
+    `*.py` searches the whole workspace; a path such as `pkg/mod.py`,
+    `pkg/` or `/testbed/pkg/*.py` searches only there. grep's --include
+    matches file names only, so a path passed as the glob never matched.
+    """
+    if "/" not in file_pattern:
+        return ".", file_pattern
+    head, tail = posixpath.split(file_pattern)
+    if any(char in tail for char in "*?["):
+        return _host_path(head or "/"), tail
+    return _host_path(file_pattern), "*"
+
+
 def _grep(grep_args: list[str], file_pattern: str, no_matches: str) -> str:
     """Search the workspace with grep, where the commands run."""
+    scope, file_pattern = _search_scope(file_pattern)
     try:
-        (root,) = _resolve_paths(".")
+        (root,) = _resolve_paths(scope)
     except (OSError, subprocess.TimeoutExpired) as e:
         return f"Error: could not resolve the search root: {e}"
     if err := _check_path(str(root)):
@@ -255,7 +272,11 @@ def list_files(directory: str, pattern: str) -> str:
 
 @mcp.tool()
 def search_code(pattern: str, file_pattern: str = "*") -> str:
-    """Search for pattern across files matching file_pattern in workspace."""
+    """Search for a literal pattern in the workspace.
+
+    file_pattern is a file-name glob (`*.py`) or a path to search in
+    (`sklearn/pipeline.py`, `sklearn/` or `/testbed/sklearn/*.py`).
+    """
     return _grep(
         ["-F", "-e", pattern],
         file_pattern,

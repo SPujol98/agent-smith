@@ -23,6 +23,10 @@ class BaseOrchestrator(ABC):
 
     TOKENS_PER_MESSAGE = 4
 
+    # Extra calls, within the same step, when the provider returns an
+    # empty reply (e.g. a filtered Gemini completion).
+    EMPTY_REPLY_RETRIES = 2
+
     EMPTY_OUTPUT_NOTE = (
         "[Note] Your code ran but printed nothing. Use print() to see "
         "results, or call final_answer(...) when you are done."
@@ -72,7 +76,7 @@ class BaseOrchestrator(ABC):
         )
 
     def _llm_call_kwargs(
-        self, max_tokens: int, deadline: float
+        self, max_tokens: int, deadline: float, skip_providers: int = 0
     ) -> Dict[str, Any]:
         try:
             params = inspect.signature(self.llm_manager.call_llm).parameters
@@ -86,6 +90,8 @@ class BaseOrchestrator(ABC):
             kwargs["max_tokens"] = max_tokens
         if accepts_kwargs or "deadline" in params:
             kwargs["deadline"] = deadline
+        if skip_providers and (accepts_kwargs or "skip_providers" in params):
+            kwargs["skip_providers"] = skip_providers
         return kwargs
 
     def run(
@@ -156,6 +162,47 @@ class BaseOrchestrator(ABC):
                 out_tokens = llm_response.get("output_tokens", 0)
                 total_input_tokens += in_tokens
                 total_output_tokens += out_tokens
+
+                if total_output_tokens >= self.max_output_tokens:
+                    error_message = (
+                        "TokenBudgetExceeded: Output tokens limit exceeded."
+                    )
+                    break
+
+                # An empty reply is retried in the same step instead of
+                # costing an iteration, with the next provider in the
+                # fallback order (the same model tends to stay empty).
+                # Its tokens still count, and every retry checks the time
+                # and token budgets first.
+                empty_retries = 0
+                while (
+                    not llm_response.get("text", "").strip()
+                    and empty_retries < self.EMPTY_REPLY_RETRIES
+                    and time.time() < deadline
+                    and total_input_tokens + estimated_input
+                    <= self.max_input_tokens
+                    and total_output_tokens < self.max_output_tokens
+                ):
+                    empty_retries += 1
+                    max_tokens = min(
+                        self.max_output_tokens - total_output_tokens,
+                        self.MAX_TOKENS_PER_CALL,
+                    )
+                    llm_response = self.llm_manager.call_llm(
+                        messages,
+                        **self._llm_call_kwargs(
+                            max_tokens, deadline, empty_retries
+                        ),
+                    )
+                    extra_retries = llm_response.get("retries", 0)
+                    retries_count += 1 + extra_retries
+                    total_requests += 1 + extra_retries
+                    extra_in = llm_response.get("input_tokens", 0)
+                    extra_out = llm_response.get("output_tokens", 0)
+                    in_tokens += extra_in
+                    out_tokens += extra_out
+                    total_input_tokens += extra_in
+                    total_output_tokens += extra_out
 
                 if total_output_tokens >= self.max_output_tokens:
                     error_message = (

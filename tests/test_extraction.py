@@ -44,3 +44,11 @@ def test_print_and_final_answer_are_unchanged() -> None:
 def test_method_call_and_invalid_code_are_unchanged() -> None:
     assert extract_code(block("x = obj.method()")) == "x = obj.method()"
     assert extract_code(block("read_file(")) == "read_file("
+
+
+def test_lone_call_after_a_comment_gets_a_print() -> None:
+    code = "# Look for the class.\nsearch_code('class Pipeline')"
+    assert extract_code(block(code)) == (
+        "# Look for the class.\n"
+        "result = search_code('class Pipeline')\nprint(result)"
+    )

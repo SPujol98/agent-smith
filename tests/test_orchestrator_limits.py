@@ -64,8 +64,10 @@ class FakeLLM:
         messages: List[Dict[str, str]],
         max_tokens: Optional[int] = None,
         deadline: Optional[float] = None,
+        skip_providers: int = 0,
     ) -> Dict[str, Any]:
-        self.calls.append({"max_tokens": max_tokens, "deadline": deadline})
+        self.calls.append({"max_tokens": max_tokens, "deadline": deadline,
+                           "skip_providers": skip_providers})
         text = self.texts[min(len(self.calls), len(self.texts)) - 1]
         return {
             "text": text,
@@ -401,3 +403,79 @@ def test_answer_without_code_keeps_only_the_missing_code_warning() -> None:
     output = result.steps[0].sandbox_output
     assert output.startswith("[Warning] No executable code block")
     assert BaseOrchestrator.INTERPRETED_FORMAT_NOTE not in output
+
+
+def test_empty_reply_is_retried_within_the_same_step() -> None:
+    llm = FakeLLM(["", FINAL_STEP])
+    orchestrator = _make_orchestrator(llm, FakeSandbox())
+
+    result = _run(orchestrator)
+
+    assert result.success
+    assert result.iterations == 1
+    assert len(llm.calls) == 2
+    assert result.steps[0].input_tokens == 20
+    assert result.steps[0].output_tokens == 20
+    assert result.steps[0].retries == 1
+    assert result.total_input_tokens == 20
+    assert result.total_requests == 2
+
+
+def test_empty_reply_retries_are_capped() -> None:
+    llm = FakeLLM(["", "", "", FINAL_STEP])
+    orchestrator = _make_orchestrator(llm, FakeSandbox())
+
+    result = _run(orchestrator)
+
+    assert len(llm.calls) == 4
+    assert result.iterations == 2
+    assert result.steps[0].sandbox_output.startswith(
+        "[Warning] No executable code block"
+    )
+    assert result.success
+
+
+def test_empty_reply_retry_respects_the_input_budget() -> None:
+    llm = FakeLLM([""], input_tokens=10)
+    orchestrator = _make_orchestrator(
+        llm, FakeSandbox(), max_input_tokens=25
+    )
+
+    result = _run(orchestrator)
+
+    assert result.total_input_tokens <= 25
+    assert not result.success
+
+
+def test_empty_reply_retries_move_to_the_next_providers() -> None:
+    llm = FakeLLM(["", "", FINAL_STEP])
+    orchestrator = _make_orchestrator(llm, FakeSandbox())
+
+    result = _run(orchestrator)
+
+    assert [c["skip_providers"] for c in llm.calls] == [0, 1, 2]
+    assert result.iterations == 1
+    assert result.success
+
+
+def test_skip_providers_uses_a_fallback_for_one_call_only(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager, calls, clock = _make_manager(monkeypatch, {})
+
+    reply = manager.call_llm(MESSAGES, skip_providers=1)
+    manager.call_llm(MESSAGES)
+
+    assert [c["url"] for c in calls] == ["http://b", "http://a"]
+    assert [c["model"] for c in calls] == ["mb", "primary"]
+    assert reply["model_name"] == "mb"
+
+
+def test_skip_providers_never_goes_past_the_last_provider(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager, calls, clock = _make_manager(monkeypatch, {})
+
+    manager.call_llm(MESSAGES, skip_providers=5)
+
+    assert calls[0]["url"] == "http://c"
