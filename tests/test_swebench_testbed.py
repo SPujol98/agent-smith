@@ -105,3 +105,29 @@ def test_container_path_mapping_keeps_the_access_checks(
     assert _host_path("src/app.py") == "src/app.py"
     monkeypatch.setenv("SWE_CONTAINER", "box")
     assert _host_path("/testbed/src/app.py") == "/testbed/src/app.py"
+
+
+def test_search_code_accepts_a_file_path(testbed: Path) -> None:
+    assert search_code("x = 1", "src/app.py") == (
+        f"{testbed}/src/app.py:1 x = 1"
+    )
+
+
+def test_search_code_accepts_a_directory(testbed: Path) -> None:
+    assert search_code("x = 1", "src/") == f"{testbed}/src/app.py:1 x = 1"
+
+
+def test_search_code_accepts_a_container_path_with_a_glob(
+    testbed: Path,
+) -> None:
+    assert search_code("x = 1", "/testbed/src/*.py") == (
+        f"{testbed}/src/app.py:1 x = 1"
+    )
+
+
+def test_search_code_path_outside_the_testbed_is_denied(
+    testbed: Path,
+) -> None:
+    assert search_code("x", "../elsewhere/").startswith(
+        "Error: Access denied"
+    )
