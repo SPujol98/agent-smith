@@ -265,6 +265,11 @@ class LLMProviderManager:
 
                 return {
                     "text": text_output,
+                    # Stopped by max_tokens: the reply was cut off.
+                    "truncated": (
+                        getattr(response.choices[0], "finish_reason", None)
+                        == "length"
+                    ),
                     "input_tokens": input_tokens,
                     "output_tokens": output_tokens,
                     "latency_ms": latency_ms,

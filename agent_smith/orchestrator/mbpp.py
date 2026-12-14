@@ -66,6 +66,9 @@ class MBPPOrchestrator(BaseOrchestrator):
             max_input_tokens=6000,
             max_output_tokens=1500,
             max_time_seconds=120.0,
+            # Replies that pass use at most ~400 tokens; 600 leaves room
+            # to retry after a runaway reply.
+            max_tokens_per_call=600,
         )
 
     def solve_task(self, task_input: MBPPTaskInput) -> SolutionOutput:
