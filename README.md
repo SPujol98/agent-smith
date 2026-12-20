@@ -2,7 +2,22 @@
 
 # Agent Smith
 
+![Language](https://img.shields.io/badge/Language-Python%203.10-blue)
+![Tools](https://img.shields.io/badge/Tools-MCP-black)
+![SWE-bench](https://img.shields.io/badge/SWE--bench-3%2F3-brightgreen)
+![MBPP](https://img.shields.io/badge/MBPP-5%2F5-brightgreen)
+![Sandbox](https://img.shields.io/badge/Sandbox%20exam-14%2F14-brightgreen)
+![Tests](https://img.shields.io/badge/pytest-227%20tests-informational)
+
 An autonomous agent that reasons, writes Python code, executes it inside a secure sandbox and iterates on the results to solve programming tasks (MBPP) and real-world software engineering issues (SWE-bench).
+
+**Highlights**
+
+- Passes all three official exam scripts with the default configuration: MBPP 5/5, SWE-bench 3/3 (two `sympy` issues and one `django` issue) and sandbox 14/14, with no container left behind.
+- Code-first agent loop built from scratch, without any agent orchestration library.
+- LLM-generated code runs in a sandbox with AST validation, allowlisted builtins, guarded imports and file access, no network, and a child process with memory and time limits.
+- Tools are served over MCP, so the same agent can use any MCP server; SWE-bench tools run inside the task's Docker container.
+- [`BENCHMARK_REPORT.md`](BENCHMARK_REPORT.md) compares 8 models from 3 providers on the same tasks, with 4 ablations.
 
 ---
 
